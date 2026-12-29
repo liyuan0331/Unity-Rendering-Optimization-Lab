@@ -1,23 +1,23 @@
 ---
-name: 画面问题或性能实测
-about: 记录一处可复现的闪烁、卡顿、内存变化或没有收益的情况
+name: Report a visual or performance issue
+about: Share flicker, a stall, unexpected memory use or a workload with no speedup
 title: ''
 ---
 
-## 观察到了什么
+## What did you see?
 
-<!-- 标出画面位置、出现时机，或哪项读数与你的预期不同。 -->
+<!-- Describe where and when it happens, or which reading surprised you. English and Chinese are welcome. -->
 
-## 怎样回到同一个画面
+## How to get back to the same view
 
-- 版本或提交号、场景和渲染方式
-- 数量、细节预算和视口大小
-- 起始机位和操作步骤
+- Demo or commit, scene and rendering mode
+- Workload, detail budget and viewport size
+- Starting view and steps to reproduce
 
-## 运行环境
+## Device and software
 
-<!-- 设备、系统、GPU、浏览器或 Unity 版本。知道多少填多少。 -->
+<!-- Device, OS, GPU, browser or Unity version. Fill in what you know. -->
 
-## 可选的对照记录
+## Optional comparison
 
-<!-- 同机位截图、短视频或逐帧数据。标明首轮还是复测，以及记录的内存类型。 -->
+<!-- Add matching screenshots, a short clip or frame data. Note first vs repeat runs and which memory counter you used. -->

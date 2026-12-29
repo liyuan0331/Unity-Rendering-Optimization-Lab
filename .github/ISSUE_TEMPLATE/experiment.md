@@ -1,21 +1,21 @@
 ---
-name: 一起验证一个渲染想法
-about: 提出一个可以对照的假设，讨论如何节省计算并保住关键细节
+name: Suggest a rendering experiment
+about: Propose a testable idea for reducing work while keeping important details visible
 title: ''
 ---
 
-## 想解决的问题
+## Which part of the image matters?
 
-<!-- 可以从具体镜头开始。哪一部分值得画得更准，哪一部分可以少算？ -->
+<!-- A camera position or a specific detail is a good starting point. English and Chinese are welcome. -->
 
-## 假设和最小改动
+## Hypothesis and smallest change
 
-<!-- 如果只改一个因素，准备改哪里？ -->
+<!-- What would you change first if you could change only one variable? -->
 
-## 怎么比较
+## How to compare
 
-<!-- 对照方式、相同条件，以及判断画质、耗时或内存的指标。 -->
+<!-- Baseline, fixed conditions and the measurements for image quality, timing or memory. -->
 
-## 什么结果会让你改变看法
+## What would change your mind?
 
-<!-- 例如回头时更卡，或者树枝之间的空隙消失。 -->
+<!-- For example, a longer stall when turning back or a disappearing gap between branches. -->

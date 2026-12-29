@@ -57,3 +57,19 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 @media(max-width:700px){#loads{grid-template-columns:repeat(4,1fr)}#touchPad{bottom:222px}}
 @media(max-width:635px){#loads button{font-size:12px;min-height:26px}#loads{gap:1px}#touchPad{bottom:188px}}
 @media(max-height:500px){#touchPad{bottom:122px}#layers{top:62px}#loads button{min-height:24px}}
+
+#language{font:500 14px/1.5 system-ui,sans-serif;color:#9bebcf;text-underline-offset:3px;margin:0 12px 0 auto;white-space:nowrap}
+#guide header{gap:4px}
+#guide header button{flex-shrink:0}
+
+@media(max-width:700px){
+  html[lang=en] #views button,html[lang=en] .actions button{font-size:11px;padding:0 4px}
+  html[lang=en] .meter small{font-size:9px}
+  html[lang=en] .meter{padding:5px}
+  html[lang=en] #area{display:none}
+  html[lang=en] #guide header{font-size:15px}
+}
+@media(max-width:379px){
+  html[lang=en] #views button,html[lang=en] .actions button{font-size:10px;padding:0 3px}
+  html[lang=en] .meter b{font-size:13px}
+}

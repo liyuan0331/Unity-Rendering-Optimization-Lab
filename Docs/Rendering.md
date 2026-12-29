@@ -1,100 +1,92 @@
-# 一盏灯、一根线和一片树林
+# Which details should a renderer keep?
 
-[项目首页](../README.md) · [完整实验记录](../Research.md) · [提交改进](../CONTRIBUTING.md)
+English · [简体中文](Rendering.zh-CN.md) · [Light Lab](../README.md) · [Experiment notes](../Research.md)
 
-画家可以省掉一万片树叶，但如果省掉的是天空和树梢交界的一条缝，整片树林的形状就变了。我们想把这个判断拆成能写进程序、也能被推翻的假设。
+A painter can leave out thousands of leaves. Leave out one gap between two crowns, though, and the shape of the forest changes. Light Lab turns that observation into a set of small experiments. Each one asks what we can afford to approximate, how we can tell when it fails, and whether it saves enough time or memory to matter.
 
-| 画面里有什么 | 希望观众仍能看见什么 | 尝试省掉什么 | 容易出错的地方 |
+| Scene | Preserve | Try to reduce | Watch for |
 | --- | --- | --- | --- |
-| 墙上的软阴影 | 遮挡关系、明暗和移动方向 | 每帧重复查询静止楼群 | 灯跨过屋顶时亮度跳变 |
-| 半像素宽的桥索 | 连续性、中心位置、整体亮度 | 大量子像素采样 | 断线，或变成一条过粗的灰线 |
-| 成片的亮窗 | 近处独立的窗格和远处亮暗分布 | 远处逐窗描边 | 一排窗忽明忽暗 |
-| 天灯 | 近处纸纹、轮廓和远处各自的运动 | 远灯逐盏更新与对象常驻 | 群体同步摆动、光晕穿透 |
-| 烟雾 | 柔和的浓淡、车身边界和遮挡 | 无烟区域的透明绘制 | 裁掉尾部或越过车身 |
-| 山谷中的林地 | 林缘、树冠色彩、地标和风 | 远处逐树绘制和闲置网格 | 树梢粘连、视角往返时反复重建 |
+| A moving shadow | Contact, direction and penumbra | Repeated visibility tests against stationary buildings | A brightness jump as the light clears a roof |
+| A half-pixel cable | Center position, brightness and continuity | Subpixel samples | Gaps or an overly thick gray line |
+| A night skyline | Distinct nearby windows and the distant pattern of light | Outlining each distant window | Rows of lights flickering together |
+| Sky lanterns | Paper texture nearby and independent motion at a distance | Per-object state and CPU updates | Synchronized motion or halos showing through a foreground lantern |
+| A smoking car | Soft density changes and a crisp car silhouette | Drawing empty regions of the smoke layer | A clipped plume or smoke in front of a window |
+| A forest | Skyline, gaps, foliage color and wind | Individual distant trees and idle meshes | Crowns merging too early or meshes rebuilding on every turn |
 
-这些实验分别验证一个判断。早期光照和抗锯齿实验可以单独运行。网页展示只采用其中适合对应场景的方法。
+These are separate studies. The WebGL demos use selected techniques from the project. They do not run the neural lighting models from the earlier scenes.
 
-## 先决定在哪里花计算量
+## 01–10 · Where should the next lighting sample go?
 
-### 01～10　同一面墙需要每个点都算一遍反弹光吗？
+Open the [Cornell box](../Assets/01_CornellBox.unity) and compare direct lighting with a bounce. On an open stretch of wall, nearby points can receive similar reflected light. Corners, contact points and material boundaries can change much faster.
 
-从 [Cornell Box](../Assets/01_CornellBox.unity) 开始。切到左右对照，观察白墙从红墙、绿墙接收到的间接光。平坦墙面上相邻点的反弹光经常相近，墙角、接触点和不同材质交界处更容易出现变化。
+![Direct light and bounce lighting from the same camera](../Results/01_Direct_vs_Bounce.png)
 
-![同机位直接光与加入反弹光的比较](../Results/01_Direct_vs_Bounce.png)
+Experiments 02–04 hold the sample budget fixed and change the placement of samples. Experiments 05–06 compare predicting a color at one point with estimating how it changes over a region. Experiments 07–10 introduce moving lights, reusable surface illumination and camera motion. Interpolation needs to respect surface identity. Two surfaces can be neighbors on screen and several meters apart in the scene.
 
-02～04 固定采样预算，比较均匀选点和把更多点放到变化大的区域。05～06 再比较预测中心颜色和同时预测区域变化。07～10 把灯光移动、表面复用和相机运动带进实验。跨表面插值时要检查表面身份，否则相互靠近的物体可能被画到一起。
+**Where does machine learning help?** In 05, the [training script](../Tools/train_points.py) fits a small fully connected network to features that include position, normal, reflectance, the light and nearby geometry. The [inference shader](../Assets/PointLighting.hlsl) estimates bounce lighting at chosen points. A separate reconstruction step fills the gaps. To test generalization, use geometry and light positions outside the training set.
 
-**这里的 AI 做了什么？** 以 05 为例，[训练脚本](../Tools/train_points.py) 用位置、法线、反射率、光源与周边几何等特征训练小型全连接网络。[推理着色器](../Assets/PointLighting.hlsl) 在选定位置估计反弹光，再重建区域内的变化。网络有明确的输入、训练场景和误差范围。把摄像机换到另一个游戏，不能直接假设这些权重仍适用。13、14 的 WebGL 场景没有运行神经网络或视频生成模型。
+## 11 · Why does a plausible still image flicker in motion?
 
-### 11　为什么一张静止画面没问题，灯一动就跳？
+A roof edge can cross several fixed light samples at once. A small region of a red wall suddenly goes from bright to dark even when the average error across the frame is low. A second failure was more fundamental. The early stress scene was still computing shadows from hidden test objects. See the [shadow audit](../Results/10.1B/ShadowAudit/README.md).
 
-早期测试里，几个固定的灯面采样点一旦同时越过屋顶，遮挡值会从全挡变成全亮。整张图的平均误差很小，红墙上的一小片阴影却很扎眼。
+- **11.0** derives features from the buildings that actually cast shadows, then estimates soft shadows. [Matched images](../Results/11/Comparison.png)
+- **11.1** blends estimates from a 3 × 3 neighborhood of light positions. The receiving point stays fixed, so the interpolation does not mix a wall with the building next to it. [CityBlend.cs](../Assets/CityBlend.cs)
+- **11.2** caches visibility for static geometry and integrates contributions over the current area light. A light that jumps can use the new footprint immediately. [CityVisibility.compute](../Assets/CityVisibility.compute)
+- **11.3** draws the moving car shadow separately and reuses the stationary buildings’ contribution. [RoadShadow.cs](../Assets/RoadShadow.cs)
 
-- **11.0** 根据实际楼群几何提取特征，估计软阴影。[同机位对照](../Results/11/Comparison.png)
-- **11.1** 在灯的位置空间取邻近的 3 × 3 个灯位，用连续权重混合预测。插值发生在同一个受光点上，避免把墙和楼的颜色互相抹开。[CityBlend.cs](../Assets/CityBlend.cs)
-- **11.2** 缓存静态场景的遮挡信息，按当前灯板覆盖的面积计算贡献。灯瞬移时直接使用新灯位，旧阴影无需等若干帧才消失。[CityVisibility.compute](../Assets/CityVisibility.compute)
-- **11.3** 把移动汽车的路面影子分开画。车驶过时可以继续使用静止建筑的结果。[RoadShadow.cs](../Assets/RoadShadow.cs)
+Test two motions. Move the light slowly to expose discontinuities. Then jump it to the other side and inspect the first frame for a lingering shadow. A slow sweep alone can hide a delay.
 
-复查时请做两次运动。一次把灯慢慢平移，检查有没有跳变。一次直接将灯移到另一侧，检查旧阴影第一帧是否仍在。单看平移容易把拖影误判成稳定。
+## 12 · How can a line move less than one pixel?
 
-## 再决定怎样把细节落到像素上
+If a sample only checks whether a projected cable hits the pixel center, a tiny shift can make part of the cable disappear. The [12.3 stroke shader](../Assets/Stroke.shader) walks along the dominant screen axis of a line with known endpoints. It distributes intensity between neighboring pixels using a quadratic B-spline. Small shifts in the line center produce small changes in neighboring weights. This experiment uses only the current frame.
 
-### 12　让半个像素宽的线连起来
+![Bridge cables and subpixel motion](../Results/12.3/Comparison.png)
 
-把桥索投影到屏幕。只检查像素中心有没有碰到线，轻微平移就可能让整段线时隐时现。如何保持连续，又不把每根桥索都画粗？
+A stable single line can still turn into a dark mass when hundreds of lines overlap. Version 12.4 compensates for overlap. Version 12.5 treats the distant pattern as a group. Version 12.6 assigns stable weights to bright windows and handles horizontal and vertical shrinkage separately. See the [window profiles](../Results/12.6/Comparison.png).
 
-[12.3 的笔触着色器](../Assets/Stroke.shader) 沿线段主轴逐行或逐列处理，根据投影中心把颜色分给邻近像素。使用二次 B 样条后，线移动一点，邻近像素分到的亮度也只变化一点。这一步只看当前帧，适用于已知端点的线段。
+Track the line center, total local intensity and contrast together. A blurred image may score well on frame-to-frame change while losing the feature we wanted to keep. Compare the motion sequence against a high-sample reference.
 
-![斜拉桥细线与亚像素位移对照](../Results/12.3/Comparison.png)
+## 13 · How much work can similar objects share?
 
-一根线画得稳，几百根交叉的线却可能越叠越黑。12.4 加入重叠补偿，12.5 考虑整片纹理，12.6 给亮窗预先计算重要程度，并分开处理横向和纵向的缩小。可以对着 [12.6 的窗心曲线](../Results/12.6/Comparison.png) 看细节淡出的时机。
+### Lantern motion
 
-**评价时同时看三个量。** 线的中心有没有跟上运动，局部总亮度是否漂移，边缘对比度是否被抹掉。把画面整体模糊也能压低帧间变化，所以还需要高采样参考图和运动序列。
+[Duel.cs](../Assets/Experiments/Showcase/Duel.cs) selects the scene, workload and rendering path. [LanternField.SetPose](../Assets/Experiments/Showcase/LanternField.cs) updates the lanterns.
 
-## 相似的东西能共用多少工作？
-
-### 13　让远处天灯共享运动规则
-
-[入口 Duel.cs](../Assets/Experiments/Showcase/Duel.cs) 切换场景、负载和渲染路径。天灯交给 [LanternField.SetPose](../Assets/Experiments/Showcase/LanternField.cs) 处理。
-
-| 步骤 | Unity 原生 LOD | 羽安自适应 |
+| Step | Native Unity LOD | Light Lab |
 | --- | --- | --- |
-| 决定灯的样子 | 每盏使用 LODGroup，最远档可以用 4 个三角形 | 近灯逐盏处理，只有整组都足够远的灯才成组绘制 |
-| 更新运动 | 逐盏更新位置和旋转 | 每 64 盏共享组参数，GPU 根据组号、灯的编号和风恢复各自的姿态 |
-| 保留状态 | 保留灯及其渲染层级 | 远处保留分组数据，复用网格与灯纸图集 |
-| 检查公平性 | 两边使用相同的灯数和时刻 | 对照每帧灯体三角形、光晕数量和画面差值 |
+| Select geometry | One LODGroup per lantern. The most distant level can use four triangles. | Keep individual nearby lanterns. Group a patch only if the entire patch stays distant enough. |
+| Update motion | Update the position and rotation of each lantern. | Share motion parameters across 64 distant lanterns. Derive individual poses from the patch ID, lantern ID and wind on the GPU. |
+| Retain state | Keep the lantern hierarchy and renderers alive. | Store group data for distant lanterns and reuse geometry and the paper atlas. |
+| Compare | Use matching counts and times. | Verify body triangles and halo counts, then measure image differences. |
 
-[Patch.cginc](../Assets/Experiments/Showcase/Shaders/Patch.cginc) 中可以看到每盏灯的位置、大小和摆动怎样产生。[预烘焙图集](../Assets/Experiments/Showcase/LampAtlas.cs) 保存不同方向的灯纸外观。分组会减少 CPU 维护的独立状态，但每盏远灯仍然占用像素和 GPU 计算。需要玩家单独拾取、碰撞或永久改变的灯，还需要额外保存它的状态。
+See [Patch.cginc](../Assets/Experiments/Showcase/Shaders/Patch.cginc) for pose generation and [LampAtlas.cs](../Assets/Experiments/Showcase/LampAtlas.cs) for the baked views. Each distant lantern still costs GPU work and screen coverage. If a player can collect, damage or move one specific lantern, its persistent state must survive the transition.
 
-有一个很好的对照。旧版 [10,240 盏的记录](../Results/13/ParityBench.csv) 中，两组每帧平均都是 956,158 个灯体三角形。可以同时查 [逐帧差值](../Results/13/ParityFaces.csv) 和 [画面差异](../Results/13/ParityQuality.csv)。面数相等能排除一项变量，仍需检查材质、光晕和像素差异。
+In the original [10,240-lantern test](../Results/13/ParityBench.csv), both paths averaged 956,158 body triangles per frame. Check [frame-by-frame counts](../Results/13/ParityFaces.csv) alongside [pixel differences](../Results/13/ParityQuality.csv). Matching geometry controls one variable. Materials, halos and shading can still differ.
 
-### 13　把车窗和烟雾分开画
+### Car windows and smoke
 
-车身轮廓和窗框有清楚的边界，车后的烟雾允许更缓慢的明暗变化。主画布保留车身与建筑。额外图层根据负载调整采样密度。
+Car windows have sharp boundaries. The trailing plume changes more gradually. Keep the vehicle and buildings on the main target and adapt the sampling density of separate effect layers.
 
-- **动态点光**。原生组使用独立灯光对象。实验组在 [RoadLight.shader](../Assets/Experiments/Showcase/Shaders/RoadLight.shader) 中生成灯位，以近似衰减计算湿路面的亮斑。适用范围是本场景的路面效果。若要让灯照亮任意动态物体，还需要扩展材质和遮挡处理。
-- **烟雾**。复用粒子网格，按相机和粒子的运动范围估计烟雾图层需要的宽度，合成时恢复对应位置。无法保证边界时回退到完整图层宽度。看 [Duel.cs](../Assets/Experiments/Showcase/Duel.cs) 的 `MistWidth`、`RenderMist` 和 `OnPostRender`。优化时要同时检查透明覆盖、裁剪边界和车身遮挡。
+- **Point lights.** The baseline uses individual Unity lights. [RoadLight.shader](../Assets/Experiments/Showcase/Shaders/RoadLight.shader) derives light positions and approximates attenuation on the wet road. Extending this to arbitrary moving receivers would require additional material and visibility handling.
+- **Smoke.** Reuse particle geometry, bound the plume in the camera view, and restore its screen position during composition. If the bound cannot be guaranteed, use the full layer width. See `MistWidth`, `RenderMist` and `OnPostRender` in [Duel.cs](../Assets/Experiments/Showcase/Duel.cs). Check coverage, clipping and occlusion by the car.
 
-## 最后决定何时忘掉细节
+## 14 · When should the renderer forget?
 
-### 14　走近一片树林，再从原路返回
+[ForestRun](../Assets/Experiments/Valley141/ForestRun.cs) updates the camera and load. [Scenery](../Assets/Experiments/Valley141/Scenery.cs) draws the shared surroundings. [ForestField](../Assets/Experiments/Valley141/ForestField.cs) decides how to represent each plot.
 
-山谷把场景中的重复从单个物体扩展到一片林地。[ForestRun](../Assets/Experiments/Valley141/ForestRun.cs) 更新镜头和负载，[Scenery](../Assets/Experiments/Valley141/Scenery.cs) 负责共用环境，[ForestField](../Assets/Experiments/Valley141/ForestField.cs) 选择林地的表示方式。
+1. **Generate plots.** Each 40 m square uses one of 12 repeatable forest templates. First test tiles of 8 × 8 plots, then check the range and frustum of individual plots.
+2. **Hold geometry constant.** The Unity path uses native LODGroups per plot and instanced materials. The grouped path submits matching meshes from visible plots together. This pair helps isolate the cost of managing objects and submitting draws.
+3. **Change the distant representation.** Divide each plot into 4 × 4 patches. Weight foliage colors by tree height and crown width. Tall trees contribute to the silhouette, and the landmark tree stays separate. This keeps one tall tree from determining the color of an entire patch.
+4. **Blend the boundary.** Canvas height, visible tree count, map scale and detail budget inform the merge distance. Near and medium levels briefly overlap. The far transition spans 110 m in [Grove.shader](../Assets/Experiments/Valley141/Shaders/Grove.shader).
+5. **Leave room for a U-turn.** In 14.1, nearby shadows are prepared within 117 m and their cached data is dropped beyond 155 m. Unused meshes can be reclaimed after 150 frames, except levels required by native LOD. That delay represents a different amount of time at each frame rate.
 
-1. **先生成地块。** 每块边长 40 米，复用 12 种林地模板。模板的树种、位置和颜色由固定规则产生。以 8 × 8 个地块为一组先做粗筛，再检查组内的视距和视锥。
-2. **比较同样的几何。** 原生路径按地块使用 Unity LODGroup 和实例化材质。分组路径选出可见地块，把相同网格放在一起绘制。这一对照用于观察对象管理与提交方式的成本。
-3. **再改变远景表示。** 自适应路径把地块分成 4 × 4 个小区。每个小区按树高和冠宽估算色彩权重，用高树决定合并后的高度，单独保留地标树。树冠的轮廓和叶色由不同信息决定，避免一棵高树给整片林地染色。
-4. **让交界处连续。** 根据画布高度、视区地块树量、地图规模和细节预算，调整合并距离。近、中档在交界处会短暂同时绘制两档。远景过渡与 [Grove.shader](../Assets/Experiments/Valley141/Shaders/Grove.shader) 配合完成。
-5. **给回头留一点余量。** 14.1 在 117 米内准备树影，超过 155 米才移除对应缓存。闲置网格达到 150 帧后可回收，原生路径仍需使用的档位会保留。阈值是实验参数，固定帧数在不同帧率下对应的秒数并不相同。
+Count mesh builds and releases, watch frame intervals on the return trip, and track used heap. Deleting an object does not guarantee an immediate drop to the startup heap reading. Use separate players to compare renderers. For a cache test, drive out and back in the same player. The [14.1 trace](../Results/14.1/Frames.csv) records the view, cumulative builds, evictions and resident meshes.
 
-**怎样判断有没有省到内存？** 分别记录生成和释放的网格数量、回头时的帧间隔、已用堆。释放了一个对象，堆读数不一定立刻回到启动值。比较不同路径用独立播放器，检查缓存策略则在同一播放器里走完去程和回程。[14.1 逐帧记录](../Results/14.1/Frames.csv) 同时提供机位、累计构建、闲置释放和驻留网格列。
+## Open questions
 
-## 哪些判断还可能是错的？
+- Can we preserve small gaps in the skyline by considering screen-space separation as well as fixed plot boundaries?
+- Can a pair of short trees form a landmark worth keeping even if neither is tall?
+- How little state is needed to preserve individual damage and growth across repeated templates?
+- Could a small model predict the visible cost of merging a crown? Test on unseen routes and include inference, data preparation and GPU memory in the cost.
 
-- 固定的空间分组可能把视线两侧的枝叶连起来，遮住本来能看见的天空。可以尝试按屏幕上的空隙分组。
-- 地标树容易用高度定义。两棵矮树之间形成的独特轮廓，可能同样值得保留。
-- 共享模板适合重复物体。树木受损、单独生长或被玩家砍伐后，如何只记住少数差异，仍需实验。
-- 要验证 AI 是否值得加入，可以先选一个小任务，比如预测一片树冠合并后的画面误差。用没有参与训练的路线复测，并把推理、数据准备和额外显存都计入成本。
-
-发现反例时，请留下能回到同一机位的步骤。[参与指南](../CONTRIBUTING.md) 给出了三个可直接开始的实验。
+The [contribution guide](../CONTRIBUTING.md) suggests three starting experiments. A camera position that breaks an assumption is a useful result.

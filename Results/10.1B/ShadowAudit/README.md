@@ -1,34 +1,39 @@
-# 10.1B 百栋楼场景的红墙投影
+# 10.1B · Why was the red wall so dark?
 
-[投影来源对照](Comparison.png) · [Unity 原生阴影开关](Unity.png) · [直接光数据](metrics.csv)
+English · [简体中文](README.zh-CN.md) · [Research notes](../../../Research.md)
 
-## 结论
+[Occluder comparison](Comparison.png) · [Unity shadow toggle](Unity.png) · [Linear direct-light measurements](metrics.csv)
 
-红墙上部偏下的深色块来自旧方块的遮挡。只用楼群投影时，红墙更低、靠近楼群的部分仍有少量投影。实际截图中的大片暗影不符合这一组建筑与灯位。
+## Finding
 
-| 局部测量 | 直接光损失 |
-|---|---:|
-| [当前模型](Current.png) | 97.27% |
-| [Unity 仅用旧方块投影](Block.png) | 97.37% |
-| [Unity 仅用球投影](Sphere.png) | 0.00% |
-| [Unity 旧方块和球一起投影](OldObjects.png) | 97.41% |
-| [Unity 仅用当前楼群投影](Area.png) | 0.88% |
+The large dark patch came from the box in the earlier test scene. The hundred buildings cast a much smaller shadow lower down, near the buildings. In the marked region, the old model and the box-only reference removed almost the same amount of direct light.
 
-[移走楼群后的当前画面](Hidden.png)与[保留楼群的当前画面](Current.png)经过强制重新计算。在两个画面中同样可见的 439,755 个左墙像素，RGB 完全相同。[恢复原方块和球](Room.png)后，可以看出投影和方块的相对位置。
+| Occluders | Direct light lost in the crop |
+| --- | ---: |
+| [Model under test](Current.png) | 97.27% |
+| [Unity with the original box](Block.png) | 97.37% |
+| [Unity with the sphere](Sphere.png) | 0.00% |
+| [Unity with both original objects](OldObjects.png) | 97.41% |
+| [Unity with the visible buildings](Area.png) | 0.88% |
 
-## 如何读图
+After forcing a refresh, [hiding the buildings](Hidden.png) and [keeping them visible](Current.png) yielded identical RGB values at all 439,755 shared visible pixels of the left wall. [Restoring the original room](Room.png) shows how the patch lines up with the box.
 
-- 机位与灯位是按截图中的墙角、屋顶、灯板边缘估算的。复现分辨率 1430 × 1179，垂直视角 47°，相机位置 (0.76474, 1.63500, -2.22828)，欧拉角 (9.1083°, -21.23554°, 0°)，灯球相位 0.2625。左上为原点，测量区域 x 为 315 至 464，y 为 735 至 814，共 12,000 像素。这个区域内，复现原图与用户截图对应位置 RGB 各通道的最大差值为 1/255。
-- 原生对照使用 Unity 2022.3.62f3 内置前向管线、D3D11、Standard 材质和一盏位于灯板中心附近的实时点光源。楼群临时补齐外向法线并统一用灰色材质。[关阴影](UnityPointOff.png)和[开阴影](UnityPoint.png)除阴影开关外设置一致。灯板本身不投影。原生点光源用于查看投影位置，整体亮度和颜色不能直接与模型作差。
-- 为控制光源尺寸，在 0.82 × 0.66 的矩形灯板内分布点光源采样位置。灯板中心约为 (0.418705, 1.998, -0.077881)。用 Unity 点光源实时阴影贴图逐次求可见性，按实验原有的入射角、出射角和距离衰减计算直接光。仅替换房间表面的直接光，保留原间接光、色调映射和楼群原色。楼群在各图中一直可见，只有作为遮挡物的几何发生变化。该图只隔离投影来源，不能反映楼体自身的完整光照。
-- 框内直接光损失 = 1 − 框内直接光之和 ÷ [同位置无遮挡参考](Free.png)的直接光之和。采用色调映射前的线性数值。楼群和单方块使用 24 × 24 个位置。球、旧场景组合与楼群复测使用 12 × 12 个位置。楼群两次测量分别为 0.884% 和 0.877%。当前模型数据来自原光照图集的直接光通道，无遮挡基准取 24 × 24 采样结果。
-- 另外提供 Unity Standard 材质下 [16 × 16 个光源位置的关阴影均值](UnityStandardOff.png) 和 [开阴影均值](UnityStandardOn.png)。这是原生材质多次渲染后的等权平均，和上面的直接光分离测量用途不同。所有多次采样均用于离线核对，无实时性能结论。
+## How to read the images
 
-## 调用链和后续验证
+The screenshot was matched at 1430 × 1179 with a 47° vertical field of view, position (0.76474, 1.63500, −2.22828), Euler angles (9.1083°, −21.23554°, 0°) and light phase 0.2625. The 12,000-pixel crop covers x = 315–464 and y = 735–814 inclusive, from the top left. The largest channel difference from the original capture in this region was 1/255.
 
-1. [StressStudy.Select](../../../Assets/StressStudy.cs#L46) 用 Renderer.enabled 隐藏方块和球，切换到合批楼群。
-2. [NativeLighting.Paint](../../../Assets/NativeLighting.cs#L74) 没有把楼群的出现和消失纳入缓存更新条件。即使强制更新，[BoxStudy.UploadScene](../../../Assets/BoxStudy.cs#L71) 仍然上传原方块、球的位置与尺寸。
-3. [SurfaceDirect.shadowFeatures](../../../Assets/SurfaceDirect.hlsl#L52) 只为原方块和球形成遮挡特征，[WalkShade](../../../Assets/SurfaceLighting.hlsl#L43) 将推断出的直接光写入图集。[StressSurface](../../../Assets/StressSurface.shader#L31) 用顶点色和程序化窗格绘制楼群，没有向房间光照提供楼群遮挡。
-4. 可以先在百栋楼场景做对照，按灯光方向提供当前场景的低分辨率深度信息，缓存随投影几何和灯位变化更新，保留模型对半影的处理。验收时切换 F1、F2、F3，移动灯，再检查楼群投影是否跟随和旧方块阴影是否清除，同时测量耗时。仅刷新原缓存无法补齐缺失的遮挡信息。
+Unity 2022.3.62f3 used the built-in forward path, D3D11 and Standard materials. The first test used a real-time point light near the panel center with [shadows off](UnityPointOff.png) and [on](UnityPoint.png). The buildings received outward normals and a uniform gray material. Compare shadow positions here, since the material and light intensity differ from the learned model.
 
-测试在临时副本内进行。正式项目仅增加本目录下的结果，尚未修改光照逻辑。
+For the area-light test, point samples covered a 0.82 × 0.66 panel centered near (0.418705, 1.998, −0.077881). Unity shadow maps provided visibility for each position. The test replaced only the room surfaces’ direct term, keeping the original angular factors, distance attenuation, indirect light, tone mapping and building colors. The buildings stayed visible as the set of occluders changed.
+
+Loss is one minus the ratio of summed linear direct light in the crop to the [unoccluded reference](Free.png), before tone mapping. The box and building tests used 24 × 24 positions. Sphere, combined and repeat tests used 12 × 12. The two building measurements were 0.884% and [0.877%](Area12.png). The model used the direct channel of its original lighting atlas.
+
+The [unshadowed](UnityStandardOff.png) and [shadowed](UnityStandardOn.png) Standard material images average 16 × 16 separate light positions. These offline checks do not measure real-time performance.
+
+## Code path and follow-up
+
+1. [StressStudy.Select](../../../Assets/StressStudy.cs#L46) hid the old objects with `Renderer.enabled` and displayed the combined buildings.
+2. [NativeLighting.Paint](../../../Assets/NativeLighting.cs#L74) did not invalidate the cache for this change. Even a forced refresh left [BoxStudy.UploadScene](../../../Assets/BoxStudy.cs#L71) uploading the old box and sphere.
+3. [SurfaceDirect.shadowFeatures](../../../Assets/SurfaceDirect.hlsl#L52) used only those two occluders. [WalkShade](../../../Assets/SurfaceLighting.hlsl#L43) wrote the inferred direct term to the atlas. [StressSurface](../../../Assets/StressSurface.shader#L31) drew the buildings without supplying their occlusion to the room lighting pass.
+
+This audit was isolated from the rendering code. The later [11.0 study](../../../Assets/11_City.unity) supplied actual building heights. When testing a change, switch between the room and both city loads, move the light, and check that the old shadow disappears while the new shadow follows the buildings.

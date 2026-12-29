@@ -1,9 +1,28 @@
 'use strict';
+// English is the public default. Each demo and its benchmark frames share the URL language.
+const chineseUI = new URLSearchParams(location.search).get('lang') === 'zh';
+const labelFor = (english, chinese) => chineseUI ? chinese : english;
+if (chineseUI) {
+    document.documentElement.lang = 'zh-CN';
+    for (const element of document.querySelectorAll('[data-zh]')) {
+        const node = Array.from(element.childNodes).find(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+        if (node) node.data = element.dataset.zh;
+    }
+    for (const attr of ['title', 'aria-label']) {
+        for (const element of document.querySelectorAll('[data-zh-' + attr + ']'))
+            element.setAttribute(attr, element.getAttribute('data-zh-' + attr));
+    }
+}
+const languageLink = document.getElementById('language');
+languageLink.href = chineseUI ? '?lang=en' : '?lang=zh';
+languageLink.textContent = chineseUI ? 'English' : '中文';
+languageLink.lang = chineseUI ? 'en' : 'zh-CN';
+
 // A single host for live scenes. Duel.SetWork releases resources when the
 // scene or rendering path changes. Benchmarks own separate, short-lived hosts.
 async function mountPlayer(config){
     const frame=document.createElement('iframe');
-    frame.title='羽安 自适应渲染 实时三维场景';frame.tabIndex=-1;
+    frame.title=labelFor('Light Lab live scene','羽安 自适应渲染 实时三维场景');frame.tabIndex=-1;
     $('viewport').append(frame);
     const view=frame.contentWindow,doc=frame.contentDocument;
     doc.body.style.margin='0';
@@ -13,7 +32,7 @@ async function mountPlayer(config){
     world.width=1920;world.height=1080;
     doc.body.append(world);
     world.addEventListener('webglcontextlost',()=>{
-        if(!sample.done)fail('图形上下文已丢失，请重新加载页面。');
+        if(!sample.done)fail(labelFor('Graphics context lost. Please reload.','图形上下文已丢失，请重新加载页面。'));
     });
     view.duel=window.duel;
     if(window.checkDrawCalls)window.checkDrawCalls(view);
@@ -22,7 +41,7 @@ async function mountPlayer(config){
     const bundled=$('loaderSource');
     if(bundled){script.textContent=bundled.textContent;doc.body.append(script)}
     else await new Promise((ok,err)=>{
-        script.onload=ok;script.onerror=()=>err(Error('加载器未找到'));
+        script.onload=ok;script.onerror=()=>err(Error(labelFor('Unity loader missing.','加载器未找到')));
         script.src=new URL('Build/Player.loader.js',location.href).href;
         doc.body.append(script);
     });
@@ -40,7 +59,7 @@ async function finishMeasurement(result){
             await runtime.Quit();
             world.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
         }catch(e){
-            result.error='测试资源释放失败，请重新测试。';
+            result.error=labelFor('Could not release benchmark resources. Please retry.','测试资源释放失败，请重新测试。');
             console.warn(e);
         }
     }

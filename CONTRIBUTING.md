@@ -1,51 +1,48 @@
-# 一起改进羽安自适应渲染
+# Help improve Light Lab
 
-[项目首页](README.md) · [算法导读](Docs/Rendering.md) · [实验记录](Research.md)
+English · [简体中文](CONTRIBUTING.zh-CN.md) · [Project home](README.md) · [Rendering guide](Docs/Rendering.md) · [Research notes](Research.md)
 
-欢迎提交画面问题、性能数据、优化想法和代码。**能复现一个反例就是有效贡献。** 如果你在某个浏览器里发现原生 LOD 更快，或者在回头时看见树影突然消失，留下复现方法就可以开始讨论。
+A reproducible counterexample is a useful contribution. If native Unity runs faster on your device, or if a tree shadow disappears when you turn around, a scene and a few steps are enough to start a discussion. Issues and pull requests in either English or Chinese are welcome.
 
-[反馈画面或性能问题](https://github.com/liyuan0331/LightLab/issues/new?template=observation.md) · [提出新实验](https://github.com/liyuan0331/LightLab/issues/new?template=experiment.md)
+[Report a visual or performance issue](https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/issues/new?template=observation.md) · [Suggest an experiment](https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/issues/new?template=experiment.md)
 
-## 选一个可以验证的问题
+## Three experiments you can try
 
-### 1 · 两棵树之间的天空还能看见吗？
+### 1 · Keep the sky between two trees
 
-在 14.1 网页中选林道或红桥，关闭自动巡航。保持相机方向和视口大小，慢慢向前移动到两棵树的树梢即将连在一起的位置，然后倒退。切换分组与自适应，比较同一处缝隙。
+Open the [forest stress test](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/valley-stress/). Select **Forest** or **Bridge** and leave the automatic tour by moving the camera. Hold your direction and viewport size steady. Approach a gap in the skyline and then reverse. Compare **Grouped** and **Adaptive** along that path.
 
-- **可尝试的改动**　只对颜色或高度差异较大的小区，多保留一个树冠。入口在 [ForestField.cs](Assets/Experiments/Valley141/ForestField.cs) 的 `Stand.Describe`。
-- **怎样判断**　对齐前后画面的树梢区域，比较天空占比和移动时的跳变。记录多出的三角形和 GPU 时间。请保留出现倒退的机位。
+Try retaining one extra crown only in patches with large height or color variation. Start in `Stand.Describe` in [ForestField.cs](Assets/Experiments/Valley141/ForestField.cs). Compare how much sky remains visible in the same crop and how abruptly it changes. Record the added triangles and GPU time, including views where the change makes the result worse.
 
-### 2 · 多留一会儿网格，回头会更平滑吗？
+### 2 · Keep just enough geometry for a U-turn
 
-选一条反复进出林区的路线。分开记录第一次进入、转头返回和长时间离开。先只调整一个变量，例如把闲置帧数与经过的秒数做对照。
+Repeatedly enter and leave the same area. Record the first approach, the immediate return and the return after a long absence separately. Change one variable, such as using elapsed time instead of a fixed idle frame count.
 
-- **入口**　[ForestField.cs](Assets/Experiments/Valley141/ForestField.cs) 中的 `Stand.Trim`、`ShadowPlot` 和 `Render`。
-- **怎样判断**　一起看最慢帧、P95 帧间隔、网格重建次数、驻留网格与已用堆。若停顿缩短但缓存一直增长，请把两件事都写出来。[逐帧数据示例](Results/14.1/Frames.csv)
+Inspect `Stand.Trim`, `ShadowPlot` and `Render` in [ForestField.cs](Assets/Experiments/Valley141/ForestField.cs). Compare the slowest frame, P95 frame interval, mesh rebuilds, resident meshes and used heap. Report both the improvement and the cost if a shorter stall comes with a growing cache. See the [sample frame log](Results/14.1/Frames.csv).
 
-### 3 · 怎样让半像素宽的线既连贯又不发胖？
+### 3 · Keep a half-pixel line continuous without widening it
 
-Unity 菜单进入 **Light Lab → 12.3 - Continuous strokes**。在 Game 视图按 **F1** 观察竖线慢移，按 **6** 开启左右对照，按 **R** 复位。每一步只移动 1/32 像素。再用 **F4** 检查真实桥索与灯塔交界。
+In Unity choose **Light Lab → 12.3 - Continuous strokes**. In the Game view, press **F1** for a moving vertical line, **6** for the split comparison and **R** to reset. Each step shifts the line by 1/32 pixel. Use **F4** for a second check where cables meet the bridge tower.
 
-- **入口**　[Stroke.shader](Assets/Stroke.shader) 和 [StrokeStudy.cs](Assets/StrokeStudy.cs)。
-- **怎样判断**　观察线心是否按预期移动，亮度有没有周期性变化，线宽是否明显变大。再看两条线交叉和部分遮挡的情况。[参考曲线](Results/12.3/Comparison.png)
+Start in [Stroke.shader](Assets/Stroke.shader) and [StrokeStudy.cs](Assets/StrokeStudy.cs). Track the line center, brightness oscillation and apparent width. Check intersections and partial occlusion as well. See the [reference curves](Results/12.3/Comparison.png).
 
-## 怎样做一次可比较的测试
+## Make a fair comparison
 
-1. 用 [首页的运行说明](README.md) 打开相同版本。记录 Git 提交号、设备、系统、Unity 或浏览器版本，以及窗口或画布大小。
-2. 固定场景、相机路线、视距、数量、细节预算和播放速度。先测原始方案，再做一个改动。如果改变了采样密度、阴影范围或显示内容，请说明。
-3. **比较天灯时**，同时看实际灯数和灯体三角形数。**比较森林时**，先用原生 LOD 与分组观察对象管理，再用分组与自适应观察远景简化。欢迎把你优化过的 Unity 原生实现加入对照。
-4. 网页的“性能对比”会启动独立播放器。保持标签页在前台。14.1 每种方式按同一路线各跑两轮，每轮 120 帧。首轮和复测分开看。有条件时重复三次，注明采用了哪一种统计方法。
-5. GPU 查询缺失时写“不可用”。接近刷新率上限时，FPS 可能看不出余量。WebAssembly 已用堆、浏览器进程内存和显存也请分开记录。
-6. 附上同机位截图或一段简短的运动记录。请标出观察区域，尤其是阴影边缘、枝叶间的空隙和远处细线。截图前请遮掉账号、本机路径等无关信息。
+1. Record the commit, OS, GPU, Unity or browser version and viewport dimensions. Include the device model if you are testing a phone.
+2. Keep the scene, camera route, view distance, count, detail budget and speed fixed. Start with a baseline. Describe changes to sample density, shadows or visible content.
+3. For **lanterns**, check both the visible load and body triangles. For **trees**, compare native LOD with grouping first to isolate object management. Then compare grouping with adaptive rendering to test distant geometry. Optimized native Unity baselines are welcome.
+4. Use **Benchmark** in the foreground. In 14.1 each mode runs the same 120-frame route twice in its own player. Separate the first pass from the repeat pass. If possible, run three times and name the statistic you report.
+5. Mark missing GPU readings as unavailable. When both paths hit the refresh limit, frame rates alone can hide a difference. Report WebAssembly heap, browser process memory and VRAM separately.
+6. Include a matched frame or a short clip with the region of interest marked. Crop out names, private paths and unrelated windows.
 
-发现问题只需提交可复现的部分。上面的完整流程适合准备性能结论时参考。
+Share what you can reproduce. A bug report does not need a full benchmark.
 
-## 提交代码
+## Send a pull request
 
-从 `main` 创建自己的分支。建议一个 PR 只验证一个假设，说明影响哪些场景、具体改动和可能损失。修改 Unity 资源时一并提交对应的 `.meta`。生成的播放器、缓存和整段录像留在本地，大文件可以作为 Issue 的附件。
+Create a branch from `main`. Keep each change focused on one hypothesis. Explain which scenes it affects, what changed and where it might hurt image quality or performance. Include the matching `.meta` files for Unity assets. Leave local players, caches and recordings out of the source branch.
 
-- 修改特定场景后，至少实际播放、退出，再进入一次。共享着色器改动也请检查用到它的旧实验。
-- 修改网页时，构建对应场景并测试离线网页。Unity Game 视图与 WebGL 的性能数据请分开列出。
-- 想先检查资源引用，可按首页批处理命令运行 `WebExperiments.Validate`。它会检查场景脚本和新场景资源引用，画面与性能仍需实际运行验证。
+- Play, exit and reopen the changed scene. For shared shaders, check an older scene that uses the same code.
+- For web changes, build the relevant demo and test its standalone file. Verify the default English UI and the Chinese UI with `?lang=zh`. Keep editor and WebGL timings separate.
+- Run the [batch command](README.md) with `WebExperiments.Validate` for script and serialized reference checks. Run the scene to check actual visuals and performance.
 
-如果改动只改善了某个档位，或者暂时不能在手机上验证，请直接说明适用范围。项目使用 [MIT 许可证](LICENSE)。
+If the improvement applies to only one workload or you could not test on mobile, say so. Light Lab uses the [MIT license](LICENSE).

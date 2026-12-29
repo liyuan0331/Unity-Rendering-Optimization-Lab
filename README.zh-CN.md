@@ -1,14 +1,18 @@
-# 羽安 自适应渲染 · Light Lab
+# Unity 渲染性能优化实验室
 
-[English](README.md) · 简体中文 · [演示目录](https://liyuan0331.github.io/LightLab/?lang=zh) · [参与优化](CONTRIBUTING.md)
+**羽安自适应渲染 · Light Lab**
+
+当前重点是 Unity WebGL 性能优化，长期研究如何根据视觉重要性分配渲染预算。
+
+[English](README.md) · 简体中文 · [演示目录](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/?lang=zh) · [参与优化](CONTRIBUTING.zh-CN.md)
 
 | 直接在线体验 | 观察重点 |
 | --- | --- |
-| [**13 · 天灯与街景**](https://liyuan0331.github.io/LightLab/lanterns/) | 一万盏天灯的运动、夜间动态点光和车尾烟雾 |
-| [**14.0 · 山谷公路**](https://liyuan0331.github.io/LightLab/valley/) | 沿红桥穿过森林，对照三种绘制方式，最多 50 万棵 |
-| [**14.1 · 森林压力测试**](https://liyuan0331.github.io/LightLab/valley-stress/) | 放大地图到 3,200 万棵，比较帧间隔、GPU 时间和已用堆 |
+| [**13 · 天灯与街景**](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/lanterns/?lang=zh) | 一万盏天灯的运动、夜间动态点光和车尾烟雾 |
+| [**14.0 · 山谷公路**](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/valley/?lang=zh) | 沿红桥穿过森林，对照三种绘制方式，最多 50 万棵 |
+| [**14.1 · 森林压力测试**](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/valley-stress/?lang=zh) | 放大地图到 3,200 万棵，比较帧间隔、GPU 时间和已用堆 |
 
-点击上方链接即可在浏览器中运行，无需安装 Unity 或下载压缩包。建议使用开启硬件加速的近期 Chrome 或 Edge。按 **T** 切换渲染方式，**空格**暂停。山谷场景按 **1–4** 选镜头，按 **F** 查看分层。高负载测试建议使用桌面设备。
+上方链接直接进入中文演示。打开「说明」可切换到英文。点击链接即可在浏览器中运行，无需安装 Unity 或下载压缩包。建议使用开启硬件加速的近期 Chrome 或 Edge。按 **T** 切换渲染方式，**空格**暂停。山谷场景按 **1–4** 选镜头，按 **F** 查看分层。高负载测试建议使用桌面设备。
 
 ## 我们在研究什么
 
@@ -18,16 +22,16 @@
 
 Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影、细线、天灯和山谷来验证这个想法，记录每种简化节省的时间、占用的内存和损失的画面细节。
 
-[渲染思路与源码导读](Docs/Rendering.md) · [实验记录与原图](Research.md) · [一起优化](CONTRIBUTING.md) · [MIT 许可证](LICENSE)
+[渲染思路与源码导读](Docs/Rendering.zh-CN.md) · [实验记录与原图](Research.zh-CN.md) · [一起优化](CONTRIBUTING.zh-CN.md) · [MIT 许可证](LICENSE)
 
-[![山谷压力测试，沿林道驶向红桥](Docs/Valley141.png)](https://liyuan0331.github.io/LightLab/valley-stress/)
+[![山谷压力测试，沿林道驶向红桥](Docs/Valley141.png)](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/valley-stress/?lang=zh)
 
 ## 第一次看，试试这两个镜头
 
 1. **沿林道向红桥走。** 打开 14.1，按 **T** 依次比较三种方式。先看路边树干，再盯着两侧树梢之间露出的天空。按 **F** 看分层，缓慢前后移动，找出树冠突然连成一片的位置。
 2. **看一万盏天灯升起。** 打开 13，观察近处的灯纸花纹和远处的灯群。两种方式对足够远的灯都可以用 4 个三角形。即便面数一样，每帧要更新的对象和保存的状态也可以差很多。
 
-欢迎带着反例来。能稳定复现的闪烁、一次切换时的卡顿，或某台设备上没有优势的测试结果，都能帮助我们改进算法。[提交观察或优化想法](https://github.com/liyuan0331/LightLab/issues/new/choose)
+欢迎带着反例来。能稳定复现的闪烁、一次切换时的卡顿，或某台设备上没有优势的测试结果，都能帮助我们改进算法。[提交观察或优化想法](https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/issues/new/choose)
 
 ## 在 Unity 中运行
 
@@ -45,7 +49,7 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 
 ## 各场景比较什么
 
-[![13 天灯，羽安自适应渲染](Docs/Showcase.png)](https://liyuan0331.github.io/LightLab/lanterns/)
+[![13 天灯，羽安自适应渲染](Docs/Showcase.png)](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/lanterns/?lang=zh)
 
 - **天灯**。两边远景都可用每盏 4 个三角形。原生组由每盏灯的 LODGroup 选级。自适应组让 64 盏远灯共享运动参数，在 GPU 上恢复各自的姿态。可用“过程对比”定格画面，观察几何、分层、着色与合成。
 - **动态点光和烟雾**。保留车身与建筑轮廓，分别处理路面光照和局部烟雾。近似衰减、采样频率和烟雾覆盖范围都会影响结果。比较速度时也要检查高光、遮挡和边缘。
@@ -91,7 +95,7 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 
 ### 更新 GitHub Pages
 
-公开站点使用 [`gh-pages` 分支](https://github.com/liyuan0331/LightLab/tree/gh-pages) 的根目录。三个演示分别来自 `Builds/Showcase`、`Builds/Valley140` 和 `Builds/Valley141`。更新时，把对应的单文件 `index.html` 放入该分支的 `lanterns/`、`valley/` 或 `valley-stress/`，保留站点根目录的双语首页。仅推送 `main` 分支的源码不会重新构建线上演示。
+公开站点使用 [`gh-pages` 分支](https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/tree/gh-pages) 的根目录。三个演示分别来自 `Builds/Showcase`、`Builds/Valley140` 和 `Builds/Valley141`。更新时，把对应的单文件 `index.html` 放入该分支的 `lanterns/`、`valley/` 或 `valley-stress/`，保留站点根目录的双语首页。仅推送 `main` 分支的源码不会重新构建线上演示。
 
 ## 历史对照数据
 
@@ -111,7 +115,7 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 | [Showcase](Assets/Experiments/Showcase) | `Duel` 调度场景，`LanternField` 绘制天灯，`WebCity` 生成街景 |
 | [Valley140](Assets/Experiments/Valley140) 和 [Valley141](Assets/Experiments/Valley141) | 各自的 `ForestRun` 控制相机和负载，`ForestField` 处理树木，`Scenery` 绘制道路与环境 |
 | [Web](Web) | 与三个场景一一对应的页面、交互和测量脚本 |
-| [研究记录](Research.md) · [Tools](Tools) · [Results](Results) | 01 至 12.6 的实验方法、训练脚本、测量数据及对照图。部分实验依赖计算着色器 |
+| [研究记录](Research.zh-CN.md) · [Tools](Tools) · [Results](Results) | 01 至 12.6 的实验方法、训练脚本、测量数据及对照图。部分实验依赖计算着色器 |
 
 早期实验包含神经网络光照预测。13 和 14 系列使用几何简化、分组、按需生成和着色器采样，运行这些网页无需训练模型。
 
@@ -121,6 +125,6 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 
 目前最想验证的三个问题是 **树梢合并时能否留住天空的缝隙**、**回头时能否少重建一次网格**、**半像素宽的线能否在移动中保持亮度和位置**。每个问题都有可运行的场景和现成的对照方法。
 
-[参与指南](CONTRIBUTING.md) · [报告问题](https://github.com/liyuan0331/LightLab/issues) · [查看改进](https://github.com/liyuan0331/LightLab/pulls)
+[参与指南](CONTRIBUTING.zh-CN.md) · [报告问题](https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/issues) · [查看改进](https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/pulls)
 
 项目采用 [MIT 许可证](LICENSE)。Unity 编辑器和所依赖的平台工具需另行安装。

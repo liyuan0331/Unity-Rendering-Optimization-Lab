@@ -176,3 +176,17 @@ iframe.measure{position:fixed;inset:0;border:0;width:100%;height:100%;pointer-ev
 #metrics tr.heap>*{background:#73f4d00b;color:var(--a)}
 #metrics tr.heap th{color:#e2edf4}
 #metrics tr.heap td:nth-child(2){color:#fff}
+
+#language{font:500 14px/1.5 system-ui,sans-serif;color:#9bebcf;text-underline-offset:3px;margin:0 12px 0 auto;white-space:nowrap}
+#guide header{gap:4px}
+#guide header button{flex-shrink:0}
+
+html[lang=en] #amount{min-width:9.5em}
+html[lang=en] #stepNote{line-height:1.35}
+@media(max-width:630px){
+  html[lang=en] #scenes button{font-size:12px;padding:0 5px}
+  html[lang=en] #scenes svg{display:none}
+  html[lang=en] #guide table{font-size:12px}
+  html[lang=en] #guide th,html[lang=en] #guide td{padding:7px 4px;overflow-wrap:anywhere}
+  html[lang=en] #amount{min-width:0;font-size:12px}
+}

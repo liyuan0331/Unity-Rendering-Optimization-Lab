@@ -1,15 +1,15 @@
-## 改动目的
+## Goal
 
-<!-- 希望保留哪些视觉细节，尝试减少哪部分成本？ -->
+<!-- Which detail should stay visible? What cost are you trying to reduce? -->
 
-## 改动与影响
+## Change and scope
 
-<!-- 说明代码入口、涉及的场景和对照组。 -->
+<!-- Relevant code paths, scenes and baseline. -->
 
-## 验证结果
+## Validation
 
-<!-- 场景、设备、负载、机位、改动前后读数或同机位截图。文档改动可简述核对方式。 -->
+<!-- Device, load, camera, before and after readings or matched screenshots. For documentation, describe what you checked. -->
 
-## 代价和待验证项
+## Tradeoffs and untested cases
 
-<!-- 例如画质损失、峰值内存上升或尚未验证的平台。 -->
+<!-- Mention visual differences, peak memory or platforms you could not test. -->
