@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f6f1">
+<meta name="description" content="Play three WebGL rendering studies in the browser. Explore lanterns, light and smoke, a valley highway and a forest of up to 32 million trees.">
+<title>Light Lab · Adaptive rendering</title>
+<style>
+*{box-sizing:border-box}
+:root{color:#152f2a;background:#f7f6f1;font:16px/1.5 "Segoe UI","Microsoft YaHei",Arial,sans-serif;--line:#cdd3c9;--gray:#52615c}
+body{margin:0 auto;width:min(1320px,90%);min-height:100vh;display:flex;flex-direction:column}
+a,button{color:inherit;text-decoration:none}
+button{border:0;background:none;font:inherit;cursor:pointer;padding:7px;line-height:1.6}
+button[aria-pressed=false]{color:var(--gray);font-weight:400}
+button[aria-pressed=true]{text-decoration:underline;text-decoration-color:#068467;text-decoration-thickness:2px;text-underline-offset:6px}
+a:focus-visible,button:focus-visible{outline:3px solid #137959;outline-offset:6px}
+header,footer,.languages,nav,.wordmark,.row{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{height:88px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.wordmark{gap:11px;font-size:23px;letter-spacing:-.8px;font-weight:700}
+.wordmark svg{height:32px;width:32px}
+nav{gap:25px}nav a:hover,footer a:hover{text-decoration:underline;text-underline-offset:4px}
+.languages{gap:3px;font-size:14px}
+.languages::after{content:"";height:17px;width:1px;background:var(--line);margin-left:15px}
+main{padding:clamp(38px,6.8vh,86px) 0 clamp(44px,7vh,88px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(48px,5.6vw,86px);letter-spacing:-.056em;line-height:1.04;font-weight:600}
+.lead{font-size:clamp(16px,1.3vw,20px);color:var(--gray);margin-top:16px;text-wrap:pretty}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.1vw,36px);margin-top:clamp(32px,5vh,58px)}
+.study{display:flex;flex-direction:column;align-items:stretch}
+.scene{position:relative;overflow:hidden;border-radius:12px;background:#d7dfd9}
+img{display:block;width:100%;height:auto;aspect-ratio:16/11;object-fit:cover;transition:transform .35s ease}
+.number{position:absolute;left:15px;top:15px;line-height:1;padding:7px 10px 8px;color:white;background:#10251ee0;font:600 13px/1.05 Consolas,monospace;letter-spacing:.03em;border-radius:5px}
+.row{gap:10px;margin-top:19px}
+h2{font-size:clamp(22px,2vw,30px);letter-spacing:-.035em;font-weight:600;line-height:1.2}
+.arrow{border-radius:100%;background:#dfebe2;width:41px;height:41px;display:grid;place-items:center;flex:none;transition:background .2s,color .2s}
+.arrow svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7}
+.study:hover .arrow,.study:focus-visible .arrow{color:white;background:#176551}
+.study:hover img,.study:focus-visible img{transform:scale(1.035)}
+.study p{font-size:16px;line-height:1.6;margin:8px 0 0;color:var(--gray);max-width:39ch;text-wrap:pretty}
+footer{margin-top:auto;border-top:1px solid var(--line);padding:22px 0 30px;gap:14px;font-size:14px;color:var(--gray)}
+footer a{color:#155a48;font-weight:600;white-space:nowrap}
+html[lang=en] .zh,html[lang=zh-CN] .en{display:none}
+html[lang=zh-CN] h1,html[lang=zh-CN] h2{letter-spacing:-.025em;line-height:1.24}
+@media(max-width:960px){.grid{gap:18px}.study p{font-size:15px}.arrow{width:32px;height:32px}.row{gap:5px}h2{font-size:21px}}
+@media(max-width:800px){body{max-width:546px;width:89%}header{height:70px}nav{gap:12px;font-size:14px}.languages{gap:0}.languages::after{margin-left:5px}.wordmark{font-size:20px;gap:7px}.wordmark svg{width:26px;height:26px}main{padding:38px 0}.grid{grid-template-columns:1fr;gap:34px;margin-top:28px}.lead{margin-top:14px}h1{font-size:clamp(38px,9vw,56px)}h2{font-size:25px}.row{margin-top:14px}.study p{max-width:none;margin-top:4px;font-size:16px}.arrow{width:36px;height:36px}footer{align-items:flex-start;flex-direction:column}}
+@media(prefers-reduced-motion:reduce){img,.arrow{transition:none}.study:hover img,.study:focus-visible img{transform:none}}
+</style>
+</head>
+<body>
+<header>
+<div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#165848" d="M1 4h15v14L1 32z"/><path fill="#078064" d="M19 4h15v14L19 32z"/><path fill="#ef8554" d="M2 32h14V20z"/></svg>Light Lab</div>
+<nav><div class="languages" role="group" aria-label="Language"><button data-lang="en" lang="en" aria-pressed="true">EN</button><button data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button></div><a href="https://github.com/liyuan0331/LightLab">GitHub ↗</a></nav>
+</header>
+<main>
+<h1><span class="en">Adaptive rendering</span><span class="zh">羽安 自适应渲染</span></h1>
+<p class="lead"><span class="en">Open a scene in your browser. Press <strong>T</strong> to switch renderers and <strong>Space</strong> to pause.</span><span class="zh">选择一个场景，按 <strong>T</strong> 切换渲染方式，按<strong>空格</strong>暂停，观察同一画面里的细节。</span></p>
+<div class="grid">
+<a class="study" href="./lanterns/">
+<div class="scene"><img src="images/lanterns.webp" width="1152" height="792" alt=""><span class="number">13</span></div>
+<div class="row"><h2><span class="en">Sky lanterns</span><span class="zh">天灯如海</span></h2><span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></div>
+<p><span class="en">Watch 10,240 lanterns drift, then switch to moving lights and smoke on a city street.</span><span class="zh">看 10,240 盏天灯随风起伏，或切到夜间街道，比较动态点光与车尾烟雾。</span></p>
+</a>
+<a class="study" href="./valley/">
+<div class="scene"><img src="images/valley.webp" width="1152" height="792" alt=""><span class="number">14.0</span></div>
+<div class="row"><h2><span class="en">Valley highway</span><span class="zh">山谷公路</span></h2><span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></div>
+<p><span class="en">Drive across the red bridge. Compare three ways to draw the same forest of up to 500,000 trees.</span><span class="zh">沿公路驶过红桥。用同一片最多 50 万棵树的森林，对照三种绘制方式。</span></p>
+</a>
+<a class="study" href="./valley-stress/">
+<div class="scene"><img src="images/valley-stress.webp" width="1152" height="792" alt=""><span class="number">14.1</span></div>
+<div class="row"><h2><span class="en">Forest stress test</span><span class="zh">森林压力测试</span></h2><span class="arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></span></div>
+<p><span class="en">Fly above the canopy and inspect GPU time as the map expands to 32 million trees.</span><span class="zh">从高处俯瞰林海，把整张地图的树量提高到 3,200 万棵，观察 GPU 绘制时间。</span></p>
+</a>
+</div>
+</main>
+<footer><span class="en">WebGL 2 · Chinese controls · For the largest scenes, use a desktop browser.</span><span class="zh">需要 WebGL 2。高负载场景建议在桌面浏览器中体验。</span>
+<a href="https://github.com/liyuan0331/LightLab/issues/new/choose"><span class="en">Share feedback</span><span class="zh">反馈体验</span> ↗</a></footer>
+<script>
+const buttons=document.querySelectorAll('[data-lang]');
+function setLanguage(lang){
+  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+  document.title=lang==='zh'?'羽安 自适应渲染 · Light Lab':'Light Lab · Adaptive rendering';
+  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
+}
+const query=new URLSearchParams(location.search).get('lang');
+setLanguage(['zh','en'].includes(query)?query:(navigator.language.startsWith('zh')?'zh':'en'));
+buttons.forEach(b=>b.onclick=()=>{
+  setLanguage(b.dataset.lang);
+  const u=new URL(location.href);u.searchParams.set('lang',b.dataset.lang);
+  history.replaceState(null,'',u);
+});
+</script>
+</body>
+</html>
