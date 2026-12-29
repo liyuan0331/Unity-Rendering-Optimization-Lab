@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f7f6f1">
-<meta name="description" content="Play three WebGL rendering studies in the browser. Explore lanterns, light and smoke, a valley highway and a forest of up to 32 million trees.">
-<title>Light Lab · Adaptive rendering</title>
+<meta name="description" content="Explore Unity WebGL performance optimization in three interactive demos. Explore lanterns, light and smoke, a valley highway and a forest of up to 32 million trees.">
+<title>Unity WebGL Performance Optimization · Light Lab</title>
 <style>
 *{box-sizing:border-box}
 :root{color:#152f2a;background:#f7f6f1;font:16px/1.5 "Segoe UI","Microsoft YaHei",Arial,sans-serif;--line:#cdd3c9;--gray:#52615c}
@@ -51,11 +51,11 @@ html[lang=zh-CN] h1,html[lang=zh-CN] h2{letter-spacing:-.025em;line-height:1.24}
 <body>
 <header>
 <div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><path fill="#165848" d="M1 4h15v14L1 32z"/><path fill="#078064" d="M19 4h15v14L19 32z"/><path fill="#ef8554" d="M2 32h14V20z"/></svg>Light Lab</div>
-<nav><div class="languages" role="group" aria-label="Language"><button data-lang="en" lang="en" aria-pressed="true">EN</button><button data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button></div><a href="https://github.com/liyuan0331/LightLab">GitHub ↗</a></nav>
+<nav><div class="languages" role="group" aria-label="Language"><button data-lang="en" lang="en" aria-pressed="true">EN</button><button data-lang="zh" lang="zh-CN" aria-pressed="false">中文</button></div><a href="https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab">GitHub ↗</a></nav>
 </header>
 <main>
-<h1><span class="en">Adaptive rendering</span><span class="zh">羽安 自适应渲染</span></h1>
-<p class="lead"><span class="en">Open a scene in your browser. Press <strong>T</strong> to switch renderers and <strong>Space</strong> to pause.</span><span class="zh">选择一个场景，按 <strong>T</strong> 切换渲染方式，按<strong>空格</strong>暂停，观察同一画面里的细节。</span></p>
+<h1><span class="en">Unity WebGL performance</span><span class="zh">羽安 自适应渲染</span></h1>
+<p class="lead"><span class="en">Compare rendering techniques in your browser. Press <strong>T</strong> to switch renderers and <strong>Space</strong> to pause.</span><span class="zh">选择一个场景，按 <strong>T</strong> 切换渲染方式，按<strong>空格</strong>暂停，观察同一画面里的细节。</span></p>
 <div class="grid">
 <a class="study" href="./lanterns/">
 <div class="scene"><img src="images/lanterns.webp" width="1152" height="792" alt=""><span class="number">13</span></div>
@@ -74,17 +74,18 @@ html[lang=zh-CN] h1,html[lang=zh-CN] h2{letter-spacing:-.025em;line-height:1.24}
 </a>
 </div>
 </main>
-<footer><span class="en">WebGL 2 · Chinese controls · For the largest scenes, use a desktop browser.</span><span class="zh">需要 WebGL 2。高负载场景建议在桌面浏览器中体验。</span>
-<a href="https://github.com/liyuan0331/LightLab/issues/new/choose"><span class="en">Share feedback</span><span class="zh">反馈体验</span> ↗</a></footer>
+<footer><span class="en">WebGL 2 · For the largest scenes, use a desktop browser.</span><span class="zh">需要 WebGL 2。高负载场景建议在桌面浏览器中体验。</span>
+<a href="https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/issues/new/choose"><span class="en">Share feedback</span><span class="zh">反馈体验</span> ↗</a></footer>
 <script>
 const buttons=document.querySelectorAll('[data-lang]');
 function setLanguage(lang){
   document.documentElement.lang=lang==='zh'?'zh-CN':'en';
-  document.title=lang==='zh'?'羽安 自适应渲染 · Light Lab':'Light Lab · Adaptive rendering';
+  document.title=lang==='zh'?'羽安 自适应渲染 · Light Lab':'Unity WebGL Performance Optimization · Light Lab';
+  document.querySelectorAll('a.study').forEach(a=>{const url=new URL(a.href);url.search=lang==='zh'?'?lang=zh':'';a.href=url.href});
   buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));
 }
 const query=new URLSearchParams(location.search).get('lang');
-setLanguage(['zh','en'].includes(query)?query:(navigator.language.startsWith('zh')?'zh':'en'));
+setLanguage(query==='zh'?'zh':'en');
 buttons.forEach(b=>b.onclick=()=>{
   setLanguage(b.dataset.lang);
   const u=new URL(location.href);u.searchParams.set('lang',b.dataset.lang);

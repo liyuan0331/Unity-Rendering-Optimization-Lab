@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>山谷公路 · 羽安 自适应渲染 14.0</title>
+<title data-zh="山谷公路 · 羽安 自适应渲染 14.0">Valley Highway · Light Lab 14.0</title>
 <style>:root{color-scheme:dark;--ink:#12252b;--mint:#93f3d0;--pad:clamp(14px,2.4vw,36px);font:15px/1.5 "Segoe UI","Microsoft YaHei",sans-serif;background:#142332;color:#fff;font-variant-numeric:tabular-nums}
 *{box-sizing:border-box}body{margin:0;overflow:hidden;user-select:none}button,input{font:inherit;touch-action:manipulation}
 button{color:inherit;border:0;background:transparent;padding:0 16px;min-height:40px;font-weight:600;cursor:pointer;border-radius:11px;white-space:nowrap;transition:background .16s}
@@ -48,53 +48,88 @@ table{width:100%;border-collapse:collapse;font-size:14px;text-align:right}th,td{
 }
 @media(max-height:500px){#touchPad{bottom:111px;width:74px;height:74px}#touchPad span{top:18px;left:18px}#layers{left:auto;right:var(--pad);top:76px;font-size:11px;padding:8px}}
 @media(max-width:360px){#views button{padding:0 4px}.actions button{padding:0 4px}#routes button{padding:0 5px}}
+
+#language{font:500 14px/1.5 system-ui,sans-serif;color:#9bebcf;text-underline-offset:3px;margin:0 12px 0 auto;white-space:nowrap}
+#guide header{gap:4px}
+#guide header button{flex-shrink:0}
+
+@media(max-width:700px){
+  html[lang=en] #views button,html[lang=en] .actions button{font-size:11px;padding:0 4px}
+  html[lang=en] .meter small{font-size:9px}
+  html[lang=en] .meter{padding:5px}
+  html[lang=en] #area{display:none}
+  html[lang=en] #guide header{font-size:15px}
+}
+@media(max-width:379px){
+  html[lang=en] #views button,html[lang=en] .actions button{font-size:10px;padding:0 3px}
+  html[lang=en] .meter b{font-size:13px}
+}
 </style>
 </head>
 <body>
-<div id="viewport"></div><div id="canvasArea" aria-label="拖动看向四周，滚轮前进或后退"></div>
+<div id="viewport"></div><div id="canvasArea" aria-label="Drag to look around and scroll to move" data-zh-aria-label="拖动看向四周，滚轮前进或后退"></div>
 <div id="hud">
  <div class="top">
-  <nav class="plate" id="views" aria-label="镜头">
-   <button data-view="0">城市</button><button data-view="1">林道</button><button data-view="2">红桥</button><button data-view="3">俯瞰</button>
+  <nav class="plate" id="views" aria-label="Views" data-zh-aria-label="镜头">
+   <button data-view="0" data-zh="城市">City</button><button data-view="1" data-zh="林道">Forest</button><button data-view="2" data-zh="红桥">Bridge</button><button data-view="3" data-zh="俯瞰">Aerial</button>
   </nav>
-  <div class="plate meter"><div><b id="fps">–</b> FPS <i></i> <b id="ms">–</b> ms</div><small>Unity 已用堆　<span id="heap">–</span> MiB</small></div>
+  <div class="plate meter"><div><b id="fps">–</b> FPS <i></i> <b id="ms">–</b> ms</div><small data-zh="Unity 已用堆　">Unity heap <span id="heap">–</span> MiB</small></div>
  </div>
  <div id="touchPad" hidden><span></span></div>
  <div class="bottom">
   <div class="stack">
-   <div class="plate actions"><button id="play" aria-label="播放或暂停">暂停</button><button id="tour">自动巡航</button><button id="inspect">分层</button></div>
-   <div class="plate" id="routes"><button data-path="0">Unity LOD</button><button data-path="1">羽安 分组</button><button data-path="2">羽安 自适应</button></div>
+   <div class="plate actions"><button id="play" aria-label="Play or pause" data-zh-aria-label="播放或暂停" data-zh="暂停">Pause</button><button id="tour" data-zh="自动巡航">Auto tour</button><button id="inspect" data-zh="分层">Layers</button></div>
+   <div class="plate" id="routes"><button data-path="0">Unity LOD</button><button data-path="1" data-zh="羽安 分组">Grouped</button><button data-path="2" data-zh="羽安 自适应">Adaptive</button></div>
   </div>
   <div class="stack right">
-   <div class="plate" id="loads"><span>树木</span><button data-load="0">1 万</button><button data-load="1">5 万</button><button data-load="2">10 万</button><button data-load="3">50 万</button></div>
-   <div class="plate actions"><button id="test">性能对比</button><button id="help">说明</button><button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>
+   <div class="plate" id="loads"><span data-zh="树木">Trees</span><button data-load="0" data-zh="1 万">10K</button><button data-load="1" data-zh="5 万">50K</button><button data-load="2" data-zh="10 万">100K</button><button data-load="3" data-zh="50 万">500K</button></div>
+   <div class="plate actions"><button id="test" data-zh="性能对比">Benchmark</button><button id="help" data-zh="说明">Guide</button><button id="full" aria-label="Fullscreen" data-zh-aria-label="全屏" title="Fullscreen" data-zh-title="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>
   </div>
  </div>
  <aside class="plate" id="layers" hidden>
-  <div id="legend"><span>近树</span><span>简模</span><span>远树</span><span>树冠</span></div>
+  <div id="legend"><span data-zh="近树">Near</span><span data-zh="简模">Simple</span><span data-zh="远树">Far</span><span data-zh="树冠">Crowns</span></div>
   <div id="counts"></div>
-  <label id="budgetLabel">细节预算<input id="budget" type="range" min="0" max="100" value="55"><span id="budgetValue">55%</span></label>
+  <label id="budgetLabel" data-zh="细节预算">Detail budget<input id="budget" type="range" min="0" max="100" value="55"><span id="budgetValue">55%</span></label>
  </aside>
- <div id="hint">拖动转向　WASD 移动　Q / E 升降　空格暂停　H 隐藏界面</div>
+ <div id="hint" data-zh="拖动转向　WASD 移动　Q / E 升降　空格暂停　H 隐藏界面">Drag to look · WASD move · Q / E altitude · Space pause · H hide UI</div>
 </div>
-<div id="loader"><div>羽安 自适应渲染　<small>14.0</small></div><h1>山谷公路</h1><progress id="bar" max="1" value=".03"></progress><p id="error"></p></div>
-<dialog id="guide"><header><b>羽安 自适应渲染　14.0</b><button id="close">关闭</button></header>
-<h2>山谷公路</h2>
-<p>画近处的树，要分清树干和枝叶。画远处的山林，要留住起伏的树冠、林间的空隙和高出林梢的树。</p>
-<p>三种方式使用同一片林地、同样的树种和风。地块边长 40 米，城市、桥、车辆和草地始终沿用同一套绘制方式。</p>
-<h3>Unity 原生 LOD</h3><p>每块林地由原生 LODGroup 选择近树、简模或远景图像，使用支持 GPU 实例化的材质。</p>
-<h3>羽安 分组</h3><p>沿用相同的模型和远近阈值。筛选可见地块，把相同模型放在一起提交。</p>
-<h3>羽安 自适应</h3><p>根据画面高度、可见树量和细节预算，调整保留单棵树的距离。远景按 10 米见方的区域合并树冠，按树高和冠宽估算叶色占比，保留每块林地最高的树。近处按需展开树影数据。交界处短暂同时画两档，减轻跳变。林地稀疏时，过渡可能让面数略有增加。</p>
-<h3>漫游</h3><p>拖动转向，滚轮前后移动。WASD 平移，Q 降低，E 升高，Shift 加速。数字 1–4 切换镜头，T 切渲染，F 分层，H 隐藏界面，空格暂停。触屏用左侧摇杆移动，双指缩放调整高度。</p>
-<p>性能对比会依次启动独立播放器，先跑一遍四段路线，再按相同镜头复测。每轮 120 帧，首轮单列。场景三角形按 WebGL 实际提交统计。已用堆取 WebAssembly 每四帧读数的中位数，不含显存和浏览器开销。</p>
+<div id="loader"><div data-zh="羽安 自适应渲染　">Light Lab · <small>14.0</small></div><h1 data-zh="山谷公路">Valley Highway</h1><progress id="bar" max="1" value=".03"></progress><p id="error"></p></div>
+<dialog id="guide"><header><b data-zh="羽安 自适应渲染　14.0">Light Lab · 14.0</b><a id="language" href="?lang=zh" lang="zh-CN">中文</a><button id="close" data-zh="关闭">Close</button></header>
+<h2 data-zh="山谷公路">Valley Highway</h2>
+<p data-zh="画近处的树，要分清树干和枝叶。画远处的山林，要留住起伏的树冠、林间的空隙和高出林梢的树。">Near the camera, trunks and branches should remain distinct. Farther away, preserve the outline, the gaps and the tallest trees.</p>
+<p data-zh="三种方式使用同一片林地、同样的树种和风。地块边长 40 米，城市、桥、车辆和草地始终沿用同一套绘制方式。">All three modes share the forest, species mix and wind. Plots are 40 m wide. The city, bridge, vehicles and grass use the same rendering path.</p>
+<h3 data-zh="Unity 原生 LOD">Unity native LOD</h3><p data-zh="每块林地由原生 LODGroup 选择近树、简模或远景图像，使用支持 GPU 实例化的材质。">A Unity LODGroup on each plot selects a detailed mesh, a simplified mesh or an image. Materials support GPU instancing.</p>
+<h3 data-zh="羽安 分组">Grouped</h3><p data-zh="沿用相同的模型和远近阈值。筛选可见地块，把相同模型放在一起提交。">Keep the same meshes and distance thresholds. Cull plots and submit matching meshes together.</p>
+<h3 data-zh="羽安 自适应">Adaptive</h3><p data-zh="根据画面高度、可见树量和细节预算，调整保留单棵树的距离。远景按 10 米见方的区域合并树冠，按树高和冠宽估算叶色占比，保留每块林地最高的树。近处按需展开树影数据。交界处短暂同时画两档，减轻跳变。林地稀疏时，过渡可能让面数略有增加。">Canvas height, visible tree count and detail budget determine when to merge distant crowns into 10 m patches. Height and crown width guide the foliage colors. The tallest tree in each plot stays separate. Nearby shadow data expands on demand. Overlapping levels smooth transitions but can add triangles in sparse forests.</p>
+<h3 data-zh="漫游">Camera controls</h3><p data-zh="拖动转向，滚轮前后移动。WASD 平移，Q 降低，E 升高，Shift 加速。数字 1–4 切换镜头，T 切渲染，F 分层，H 隐藏界面，空格暂停。触屏用左侧摇杆移动，双指缩放调整高度。">Drag to look. Scroll to move. Use WASD to move, Q / E for altitude and Shift for speed. Keys 1–4 select a camera, T switches modes, F shows layers, H hides the controls and Space pauses. On touchscreens, move with the left pad and pinch to change altitude.</p>
+<p data-zh="性能对比会依次启动独立播放器，先跑一遍四段路线，再按相同镜头复测。每轮 120 帧，首轮单列。场景三角形按 WebGL 实际提交统计。已用堆取 WebAssembly 每四帧读数的中位数，不含显存和浏览器开销。">Each mode runs in a separate player. The first run and repeat run follow the same four views for 120 frames each. Triangles count actual WebGL submissions. Heap usage is the median WebAssembly heap reading sampled every four frames, excluding VRAM and browser overhead.</p>
 </dialog>
-<dialog id="bench"><header><b>性能对比</b><button id="exitTest">取消</button></header><p id="task"></p><progress id="progress" max="3" value="0"></progress><div id="stats"></div><p id="note"></p></dialog>
+<dialog id="bench"><header><b data-zh="性能对比">Benchmark</b><button id="exitTest" data-zh="取消">Cancel</button></header><p id="task"></p><progress id="progress" max="3" value="0"></progress><div id="stats"></div><p id="note"></p></dialog>
 <script>'use strict';
+// English is the public default. Each demo and its benchmark frames share the URL language.
+const chineseUI = new URLSearchParams(location.search).get('lang') === 'zh';
+const labelFor = (english, chinese) => chineseUI ? chinese : english;
+if (chineseUI) {
+    document.documentElement.lang = 'zh-CN';
+    for (const element of document.querySelectorAll('[data-zh]')) {
+        const node = Array.from(element.childNodes).find(n => n.nodeType === Node.TEXT_NODE && n.data.trim());
+        if (node) node.data = element.dataset.zh;
+    }
+    for (const attr of ['title', 'aria-label']) {
+        for (const element of document.querySelectorAll('[data-zh-' + attr + ']'))
+            element.setAttribute(attr, element.getAttribute('data-zh-' + attr));
+    }
+}
+const languageLink = document.getElementById('language');
+languageLink.href = chineseUI ? '?lang=en' : '?lang=zh';
+languageLink.textContent = chineseUI ? 'English' : '中文';
+languageLink.lang = chineseUI ? 'en' : 'zh-CN';
+
 // A single host for live scenes. ForestRun releases resources when the
 // scene or rendering path changes. Benchmarks own separate, short-lived hosts.
 async function mountPlayer(config){
     const frame=document.createElement('iframe');
-    frame.title='羽安 自适应渲染 实时三维场景';frame.tabIndex=-1;
+    frame.title=labelFor('Light Lab live scene','羽安 自适应渲染 实时三维场景');frame.tabIndex=-1;
     $('viewport').append(frame);
     const view=frame.contentWindow,doc=frame.contentDocument;
     doc.body.style.margin='0';
@@ -104,7 +139,7 @@ async function mountPlayer(config){
     world.width=1920;world.height=1080;
     doc.body.append(world);
     world.addEventListener('webglcontextlost',()=>{
-        if(!sample.done)fail('图形上下文已丢失，请重新加载页面。');
+        if(!sample.done)fail(labelFor('Graphics context lost. Please reload.','图形上下文已丢失，请重新加载页面。'));
     });
     view.forest=window.forest;
     if(window.checkDrawCalls)window.checkDrawCalls(view);
@@ -113,7 +148,7 @@ async function mountPlayer(config){
     const bundled=$('loaderSource');
     if(bundled){script.textContent=bundled.textContent;doc.body.append(script)}
     else await new Promise((ok,err)=>{
-        script.onload=ok;script.onerror=()=>err(Error('加载器未找到'));
+        script.onload=ok;script.onerror=()=>err(Error(labelFor('Unity loader missing.','加载器未找到')));
         script.src=new URL('Build/Player.loader.js',location.href).href;
         doc.body.append(script);
     });
@@ -131,7 +166,7 @@ async function finishMeasurement(result){
             await runtime.Quit();
             world.getContext('webgl2')?.getExtension('WEBGL_lose_context')?.loseContext();
         }catch(e){
-            result.error='测试资源释放失败，请重新测试。';
+            result.error=labelFor('Could not release benchmark resources. Please retry.','测试资源释放失败，请重新测试。');
             console.warn(e);
         }
     }
@@ -144,7 +179,7 @@ async function finishMeasurement(result){
 const $=id=>document.getElementById(id);
 const touch=matchMedia('(pointer:coarse)').matches;
 const pixelRatio=()=>Math.min(3,Math.sqrt((touch?960*540:1920*1080)/Math.max(1,innerWidth*innerHeight)));
-const paths=['Unity LOD','羽安 分组','羽安 自适应'],levels=[10000,50000,100000,500000],fmt=n=>Math.round(n).toLocaleString('zh-CN');
+const paths=['Unity LOD',labelFor('Grouped','羽安 分组'),labelFor('Adaptive','羽安 自适应')],levels=[10000,50000,100000,500000],fmt=n=>Math.round(n).toLocaleString(labelFor('en-US','zh-CN'));
 const params=new URLSearchParams(location.search);
 const measuring=parent!==window&&params.get('sample')==='1';
 let path=measuring?+params.get('route'):2,level=measuring?+params.get('level'):1;
@@ -166,8 +201,8 @@ function press(id,key,p){
 }
 function hud(){
     press('views','view',auto?view:-1);press('routes','path',path);press('loads','load',level);
-    $('play').textContent=play?'暂停':'继续';
-    $('tour').textContent=auto?'自动巡航':'返回巡航';
+    $('play').textContent=play?labelFor('Pause','暂停'):labelFor('Resume','继续');
+    $('tour').textContent=auto?labelFor('Auto tour','自动巡航'):labelFor('Resume tour','返回巡航');
     $('tour').setAttribute('aria-pressed',auto);
     $('inspect').setAttribute('aria-pressed',bands);$('layers').hidden=!bands;
     $('budgetLabel').hidden=path!==2||level===0;
@@ -304,8 +339,8 @@ window.forest={
             const ms=(now-first)/frames;
             $('fps').textContent=(1000/ms).toFixed(1);$('ms').textContent=ms.toFixed(1);
             $('heap').textContent=memory().toFixed(1);
-            $('counts').textContent='视区地块　'+fmt(active)+' / 1,024\n地块内树木　'+fmt(trees)+'\n绘制树形　'+fmt(reps)+
-                '\n近景树影缓存　'+fmt(slots)+(path===2?(level===0?'\n稀疏林地　保留单树':'\n合并起点　'+fmt(radius)+' 米'):'')+'\n场景三角形　'+fmt(triangles);
+            $('counts').textContent=labelFor('Visible plots  ','视区地块　')+fmt(active)+labelFor(' / 1,024\nTrees in plots  ',' / 1,024\n地块内树木　')+fmt(trees)+labelFor('\nTree shapes  ','\n绘制树形　')+fmt(reps)+
+                labelFor('\nShadow cache  ','\n近景树影缓存　')+fmt(slots)+(path===2?(level===0?labelFor('\nSparse · individual trees','\n稀疏林地　保留单树'):labelFor('\nMerge from  ','\n合并起点　')+fmt(radius)+labelFor(' m',' 米')):'')+labelFor('\nScene triangles  ','\n场景三角形　')+fmt(triangles);
             first=now;frames=0;
         }
         if(window.yuanCheck)window.yuanCheck({path,level,view,active,trees,reduced,reps,slots,radius,height,instanced,
@@ -325,7 +360,7 @@ function measure(now,gl,trees,reps,slots,instanced){
         if(++s.seen<24||now-s.warm<1050)return;
         s.w=world.width;s.h=world.height;s.start=s.last=now;return;
     }
-    if(s.w!==world.width||s.h!==world.height)return finish({error:'窗口大小已变化'});
+    if(s.w!==world.width||s.h!==world.height)return finish({error:labelFor('Window resized.','窗口大小已变化')});
     s.frames.push(now-s.last);s.last=now;
     s.calls.push(drawCalls);s.tris.push(triangles);
     s.trees.push(trees);s.reps.push(reps);s.slots.push(slots);
@@ -340,7 +375,7 @@ function measure(now,gl,trees,reps,slots,instanced){
     const cold=firstTrip.map((v,i)=>[+v.toFixed(3),s.trees[i],s.reps[i],s.tris[i],s.calls[i],s.slots[i]]);
     for(const key of ['frames','trees','reps','calls','tris','slots'])s[key]=s[key].slice(matchFrames);
     const ms=mean(s.frames);
-    if(cold.some((v,i)=>v[1]!==s.trees[i]||v[3]!==s.tris[i]))return finish({error:'两轮树量或三角形不一致，请重测。'});
+    if(cold.some((v,i)=>v[1]!==s.trees[i]||v[3]!==s.tris[i]))return finish({error:labelFor('Tree or triangle counts changed between runs. Please retry.','两轮树量或三角形不一致，请重测。')});
     s.heap.sort((a,b)=>a-b);
     const ordered=s.frames.slice().sort((a,b)=>a-b);
     const ext=gl.getExtension('WEBGL_debug_renderer_info');
@@ -351,24 +386,24 @@ function measure(now,gl,trees,reps,slots,instanced){
 }
 function nextPlayer(){
     const t=trial,p=t.rows.length,url=new URL(location.href);
-    $('task').textContent=paths[p]+'　·　准备独立播放器';
-    t.timer=setTimeout(()=>stop('本轮采样超时，可以尝试降低树木数量。'),115000);
+    $('task').textContent=paths[p]+labelFor(' · starting a fresh player','　·　准备独立播放器');
+    t.timer=setTimeout(()=>stop(labelFor('Test timed out. Try fewer trees.','本轮采样超时，可以尝试降低树木数量。')),115000);
     url.searchParams.set('sample','1');url.searchParams.set('route',p);
     url.searchParams.set('level',level);url.searchParams.set('budget',budget);
     const f=t.frame=document.createElement('iframe');
-    f.src=url.href;f.className='measure';f.tabIndex=-1;f.title='独立性能测试';
+    f.src=url.href;f.className='measure';f.tabIndex=-1;f.title=labelFor('Independent benchmark','独立性能测试');
     f.style.opacity=0;
-    f.onerror=()=>{if(t===trial&&t.frame===f)stop('无法加载测试播放器')};
+    f.onerror=()=>{if(t===trial&&t.frame===f)stop(labelFor('Could not load the test player.','无法加载测试播放器'))};
     document.body.appendChild(f);
 }
 function removePlayer(){clearTimeout(trial.timer);trial.frame?.remove();trial.frame=null}
 function stop(message){
     if(trial)removePlayer();trial=null;reset();
-    $('progress').hidden=true;$('exitTest').textContent='关闭';$('task').textContent=message;
+    $('progress').hidden=true;$('exitTest').textContent=labelFor('Close','关闭');$('task').textContent=message;
 }
 function report(){
     const rows=trial.rows;
-    stop(fmt(levels[level])+' 棵树　·　相同路线，每组两轮，各 120 帧');
+    stop(fmt(levels[level])+labelFor(' trees · Same route, two runs of 120 frames per mode.',' 棵树　·　相同路线，每组两轮，各 120 帧'));
     const t=document.createElement('table');
     function row(name,values){
         const tr=t.insertRow();
@@ -376,27 +411,27 @@ function report(){
             const el=document.createElement(i===0?'th':'td');el.textContent=s;tr.append(el)
         }
     }
-    row('本机实测',['Unity LOD','羽安 分组','羽安 自适应']);
-    for(const [key,name] of [['firstMs','首轮均值 ms'],['firstPeak','首轮最慢 ms'],['fps','复测 FPS'],['ms','复测 ms'],['p95','P95 ms'],['peak','复测最慢 ms'],['heap','已用堆 MiB'],['calls','绘制次数'],['triangles','场景三角形'],['reps','绘制树形']])
+    row(labelFor('This device','本机实测'),['Unity LOD',labelFor('Grouped','羽安 分组'),labelFor('Adaptive','羽安 自适应')]);
+    for(const [key,name] of [['firstMs',labelFor('First avg (ms)','首轮均值 ms')],['firstPeak',labelFor('First max (ms)','首轮最慢 ms')],['fps',labelFor('Repeat FPS','复测 FPS')],['ms',labelFor('Repeat ms','复测 ms')],['p95','P95 ms'],['peak',labelFor('Repeat max (ms)','复测最慢 ms')],['heap',labelFor('Heap (MiB)','已用堆 MiB')],['calls',labelFor('Draw calls','绘制次数')],['triangles',labelFor('Triangles','场景三角形')],['reps',labelFor('Tree shapes','绘制树形')]])
         row(name,rows.map(r=>['triangles','calls','reps'].includes(key)?fmt(r[key]):r[key].toFixed(1)));
     $('stats').replaceChildren(t);
     const save=100*(1-rows[2].reps/rows[1].reps);
     const delta=100*(1-rows[2].triangles/rows[0].triangles);
-    const detail=save<.05?'这一档林地稀疏，无需合并树冠。':'自适应将远树合并为树冠，平均少画 '+save.toFixed(1)+'% 的树形。';
-    $('note').textContent=detail+'相比 Unity LOD，全场三角形'+(delta<0?'增加 ':'减少 ')+Math.abs(delta).toFixed(1)+'%。首轮单列，其余为复测。已用堆取中位数，不含显存和浏览器。';
+    const detail=save<.05?labelFor('Sparse forest. No crowns need merging. ','这一档林地稀疏，无需合并树冠。'):labelFor('Adaptive merges distant crowns, drawing ','自适应将远树合并为树冠，平均少画 ')+save.toFixed(1)+labelFor('% fewer tree shapes. ','% 的树形。');
+    $('note').textContent=detail+labelFor('Compared with Unity LOD, the triangle count ','相比 Unity LOD，全场三角形')+(delta<0?labelFor('rose by ','增加 '):labelFor('fell by ','减少 '))+Math.abs(delta).toFixed(1)+labelFor('%. First-run results are listed separately. Heap is the median, excluding VRAM and browser overhead.','%。首轮单列，其余为复测。已用堆取中位数，不含显存和浏览器。');
 }
 window.addEventListener('message',e=>{
     if(!trial||trial.frame?.contentWindow!==e.source)return;
     const r=e.data,p=trial.rows.length;
     if(r?.type==='valleyStep'){
         $('progress').value=p+r.n/(2*matchFrames);
-        $('task').textContent=paths[p]+(r.n<=matchFrames?'　·　首轮 ':'　·　复测 ')+((r.n-1)%matchFrames+1)+' / '+matchFrames+' 帧';return;
+        $('task').textContent=paths[p]+(r.n<=matchFrames?labelFor(' · First ','　·　首轮 '):labelFor(' · Repeat ','　·　复测 '))+((r.n-1)%matchFrames+1)+' / '+matchFrames+labelFor(' frames',' 帧');return;
     }
     if(r?.type!=='valleyResult')return;
     if(r.error)return stop(r.error);
     if(r.path!==p||r.level!==level||r.w!==trial.w||r.h!==trial.h||r.frames!==matchFrames||
         r.budget!==budget||![r.fps,r.ms,r.heap,r.triangles].every(x=>Number.isFinite(x)&&x>0)||
-        (p&&r.trace.some((a,i)=>a[1]!==trial.rows[0].trace[i][1])))return stop('镜头、画布或树量未对齐，请重测。');
+        (p&&r.trace.some((a,i)=>a[1]!==trial.rows[0].trace[i][1])))return stop(labelFor('Camera, canvas or tree counts did not match. Please retry.','镜头、画布或树量未对齐，请重测。'));
     trial.rows.push(r);
     if(window.yuanSample)window.yuanSample(r);
     if(p===2)report();else{removePlayer();nextPlayer()}
@@ -404,23 +439,23 @@ window.addEventListener('message',e=>{
 $('test').onclick=()=>{
     if(!ready||trial||measuring)return;
     trial={rows:[],w:world.width,h:world.height};pressed.clear();
-    $('exitTest').textContent='取消';$('note').textContent='';
+    $('exitTest').textContent=labelFor('Cancel','取消');$('note').textContent='';
     $('stats').replaceChildren();$('progress').value=0;$('progress').hidden=false;
     $('bench').showModal();nextPlayer();
 };
 $('exitTest').onclick=()=>$('bench').close();
 $('bench').onclose=()=>{if(trial)stop('');reset()};
-document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&trial)stop('切到后台会影响结果，测试已中止。')});
-window.addEventListener('resize',()=>{if(trial)stop('请在固定窗口大小下重测。');if(runtime?.Module)runtime.Module.devicePixelRatio=pixelRatio();reset()});
+document.addEventListener('visibilitychange',()=>{last=0;if(document.hidden&&trial)stop(labelFor('Test stopped because the tab lost focus.','切到后台会影响结果，测试已中止。'))});
+window.addEventListener('resize',()=>{if(trial)stop(labelFor('Keep the window size fixed and retry.','请在固定窗口大小下重测。'));if(runtime?.Module)runtime.Module.devicePixelRatio=pixelRatio();reset()});
 window.addEventListener('error',e=>{if(!ready)fail(e.message)});
 setView(1);
 async function launch(){
     
-    if(!window.WebGL2RenderingContext)throw Error('浏览器需要支持 WebGL 2，请打开硬件加速后再试。');
-    const config={companyName:'羽安',productName:'羽安 自适应渲染 14.0',productVersion:'1.4',matchWebGLToCanvasSize:true,devicePixelRatio:pixelRatio(),
+    if(!window.WebGL2RenderingContext)throw Error(labelFor('WebGL 2 is required. Enable hardware acceleration and try again.','浏览器需要支持 WebGL 2，请打开硬件加速后再试。'));
+    const config={companyName:labelFor('Yuan','羽安'),productName:labelFor('Light Lab 14.0','羽安 自适应渲染 14.0'),productVersion:'1.4',matchWebGLToCanvasSize:true,devicePixelRatio:pixelRatio(),
         showBanner(msg,type){if(type==='error')fail(msg);else console.warn(msg)}};
     if(window.pack13){
-        if(!window.DecompressionStream)throw Error('请使用近期版本的 Chrome 或 Edge 打开离线版。');
+        if(!window.DecompressionStream)throw Error(labelFor('Use a recent version of Chrome or Edge with gzip decompression support.','请使用近期版本的 Chrome 或 Edge 打开离线版。'));
         const unpack=async (key,mime)=>{
             const binary=atob(window.pack13[key]),buf=new Uint8Array(binary.length);
             for(let i=0;i<buf.length;i++)buf[i]=binary.charCodeAt(i);
@@ -431,7 +466,7 @@ async function launch(){
             unpack('data','application/octet-stream'),unpack('framework','text/javascript'),unpack('wasm','application/wasm')]);
         window.pack13=null;
     }else{
-        if(location.protocol==='file:')throw Error('请直接打开上级目录中的 index.html 离线版。');
+        if(location.protocol==='file:')throw Error(labelFor('Open index.html in the parent directory for the standalone version.','请直接打开上级目录中的 index.html 离线版。'));
         config.dataUrl='Build/Player.data.gz';config.frameworkUrl='Build/Player.framework.js.gz';config.codeUrl='Build/Player.wasm.gz';
     }
     // Keep only the immutable build URLs across scene changes. The browser
