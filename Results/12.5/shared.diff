@@ -1,0 +1,35 @@
+diff --git a/Assets/StressSurface.shader b/Assets/StressSurface.shader
+index 5e79d56..ce19ea6 100644
+--- a/Assets/StressSurface.shader
++++ b/Assets/StressSurface.shader
+@@ -13,14 +13,17 @@ Shader "Hidden/LightLab/StressSurface"
+             #include "UnityCG.cginc"
+             #pragma multi_compile_local __ LAB_CITY
+             #pragma multi_compile_local __ LAB_CANVAS LAB_WINDOWS_ONLY
+-            #pragma multi_compile_local __ LAB_DENSE
++            #pragma multi_compile_local __ LAB_DENSE LAB_GROUPED
+             #if defined(LAB_CITY) && (defined(LAB_CANVAS) || defined(LAB_WINDOWS_ONLY))
+             #define CANVAS_FACADE
+             #include "CanvasCoverage.hlsl"
+             #include "CanvasWindows.hlsl"
+-            #ifdef LAB_DENSE
++            #if defined(LAB_DENSE) || defined(LAB_GROUPED)
+             #include "DenseWindows.hlsl"
+             #endif
++            #ifdef LAB_GROUPED
++            #include "GroupWindows.hlsl"
++            #endif
+             #endif
+             #ifdef LAB_CITY
+             #include "CityReceiver.hlsl"
+@@ -75,7 +78,9 @@ Shader "Hidden/LightLab/StressSurface"
+                 if(i.grid.x>=0)
+                 {
+                     float light=sqrt(.28+1.55*min(cityFacade(i.id,i.corner),1.3));
+-                    #ifdef LAB_DENSE
++                    #ifdef LAB_GROUPED
++                    return float4(groupWindows(i.grid,i.id,c,light,du*i.dw.z,dv*i.dw.w,i.dw.zw),ink);
++                    #elif defined(LAB_DENSE)
+                     return float4(denseWindows(i.grid,i.id,c,light,du*i.dw.z,dv*i.dw.w),ink);
+                     #else
+                     return float4(canvasWindows(i.grid,i.id,c,light,width),ink);

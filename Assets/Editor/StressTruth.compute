@@ -1,0 +1,79 @@
+// Offline reference only. One record per test pixel. For each pose compare
+// the same 60 Hz frame interval at normal and 4x traversal speed.
+#pragma kernel Score
+#pragma kernel Compare
+Texture2D<float4> SingleFrame, LargeFrame, WideIDs;
+Texture2D<float> Marks;
+RWStructuredBuffer<uint> Scores;
+RWStructuredBuffer<uint> Reference;
+RWStructuredBuffer<int4> Start;
+int Step;
+
+[numthreads(8,8,1)]
+void Score(uint3 thread : SV_DispatchThreadID)
+{
+    uint2 p=thread.xy;
+    uint w,h;
+    SingleFrame.GetDimensions(w,h);
+    if(p.x>=w || p.y>=h) return;
+    uint at=p.x+w*p.y;
+    uint lo=0xffffffffu,hi=0u,a=255u,b=0u;
+    int3 sum=0;
+    [loop] for(uint j=0;j<64;j++)
+    {
+        uint2 q=p*8+uint2(j%8u,j/8u);
+        uint4 rgba=(uint4)round(255*LargeFrame[q]);
+        uint4 refID=(uint4)round(255*WideIDs[q]);
+        uint tag=refID.a==255u ? 14u+refID.r+256u*refID.g+65536u*refID.b:refID.a;
+        lo=min(lo,tag); hi=max(hi,tag);
+        a=min(a,rgba.a); b=max(b,rgba.a);
+        sum+=(int3)rgba.rgb;
+    }
+    float4 center=SingleFrame[p];
+    int3 delta=64*(int3)round(255*center.rgb)-sum;
+    uint3 avg=((uint3)sum+32u)>>6u;
+    if(Step==0) Reference[at]=avg.r | (avg.g<<8u) | (avg.b<<16u) | 0xff000000u;
+    int err=max(abs(delta.x),max(abs(delta.y),abs(delta.z)));
+    uint bits=(uint)round(Marks[p]*255);
+    float band=0;
+    [unroll] for(int y=-1;y<=1;y++)
+    [unroll] for(int x=-1;x<=1;x++)
+        band=max(band,Marks[clamp(int2(p)+int2(x,y),0,int2(w,h)-1)]);
+    uint flags=bits | (band>0 ? 256u:0u) | (lo!=hi ? 512u:0u) | (err>=4*64 ? 1024u:0u)
+        | (lo!=hi && a==b ? 2048u:0u) | (lo==hi && a!=b ? 4096u:0u);
+    // Tags 0..13 belong to the room. When the four tag bits are all
+    // clear, the four neighbours have the same tag as the central sample.
+    if(hi>=14u && center.a<13.5/255.0 && (bits&15u)==0) flags|=32768u;
+    if(Step==0) Start[at]=int4(delta,bits!=0 ? 1:0);
+    else
+    {
+        int4 first=Start[at];
+        int3 d=abs(delta-first.rgb);
+        if(max(d.x,max(d.y,d.z))>=16*64) flags|=8192u;
+        if((bits!=0)!=(first.w!=0)) flags|=16384u;
+    }
+    Scores[at]=flags;
+}
+
+// Video appendix. Show the identical central crop at 2x on both sides.
+RWTexture2D<float4> Preview;
+[numthreads(8,8,1)]
+void Compare(uint3 thread : SV_DispatchThreadID)
+{
+    uint2 p=thread.xy;
+    uint w,h;
+    SingleFrame.GetDimensions(w,h);
+    if(p.x>=w || p.y>=h) return;
+    uint mid=w/2;
+    uint2 q=uint2(p.x%mid,p.y)/2+uint2(3*w/8,h/4);
+    float3 c=SingleFrame[q].rgb;
+    if(p.x>=mid)
+    {
+        float3 sum=0;
+        [loop] for(uint j=0;j<64;j++)
+            sum+=LargeFrame[q*8+uint2(j%8u,j/8u)].rgb;
+        c=sum/64;
+    }
+    if(p.x==mid || p.x==mid-1) c=float3(.95,.97,1);
+    Preview[p]=float4(c,1);
+}

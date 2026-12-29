@@ -1,0 +1,4 @@
+test,views,encode,shade,reference_shade,unequal_pixels
+tour,840,1,1,840,0
+moving_light_ball,120,40,40,120,0
+switch_pass,2,1,2,2,0

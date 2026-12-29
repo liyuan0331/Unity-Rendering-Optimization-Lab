@@ -1,0 +1,61 @@
+// Diagnostic reference for the red wall. Keep the 11.2 receiver grid
+// and replace only the 16 x 16 ceiling visibility by a denser quadrature.
+#pragma kernel TraceWall
+#pragma kernel ShadeWall
+#include "CityFeatures.hlsl"
+#include "CityLots.hlsl"
+
+int Order;
+RWStructuredBuffer<uint> WallBits;
+RWTexture2D<float> Target;
+uint indexAt(uint2 cell){return (cell.y*72+cell.x)*Order*((Order>>5));}
+
+[numthreads(8,8,1)]
+void TraceWall(uint3 id:SV_DispatchThreadID)
+{
+    uint words=(uint)Order>>5;
+    uint2 pos=uint2(id.x/((uint)Order*words),id.y);
+    uint word=id.x%((uint)Order*words);
+    float3 p,n;
+    receiver(2,pos/71.,p,n);
+    uint bits=0;
+    [loop] for(uint j=0;j<32;j++)
+    {
+        float2 uv=(float2(32*(word%words)+j,word/words)+.5)*(2./Order)-1;
+        float3 v=float3(uv.x,2,uv.y)-p;
+        if(!blocked(p+n*.0001,v))bits|=1u<<j;
+    }
+    WallBits[indexAt(pos)+word]=bits;
+}
+
+[numthreads(8,8,1)]
+void ShadeWall(uint3 id:SV_DispatchThreadID)
+{
+    uint2 cell=id.xy;
+    float3 p,n;
+    receiver(2,cell/71.,p,n);
+    float scale=.5*Order;
+    float2 low=max(0,(Panel.xy-Panel.zw+1)*scale);
+    float2 high=min((float)Order,(Panel.xy+Panel.zw+1)*scale);
+    int2 first=(int2)floor(low),end=(int2)ceil(high);
+    uint at=indexAt(cell);
+    float total=0;
+    [loop]for(int y=first.y;y<end.y;y++)
+    {
+        float a=max(low.y,(float)y),b=min(high.y,y+1.);
+        float row=0;
+        [loop]for(int k=first.x>>5;k*32<end.x;k++)
+        {
+            uint bits=WallBits[at+y*((Order>>5))+k];
+            if(bits==0)continue;
+            [loop]for(int x=max(first.x,k*32);x<min(end.x,k*32+32);x++)
+            {
+                float u=max(low.x,(float)x),v=min(high.x,x+1.);
+                float3 d=float3((u+v)/Order-1,2,(a+b)/Order-1)-p;
+                row+=((bits>>(x&31))&1u)*(v-u)*flux(d,n);
+            }
+        }
+        total+=row*(b-a);
+    }
+    Target[cell+uint2(144,0)]=Power*total/(scale*scale*3.14159265);
+}

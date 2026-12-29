@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1628">
+<title>羽安 自适应渲染</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="feather" viewBox="0 0 32 32"><path d="M2 30Q11 20 24 6Q14 15 7 21C7 17 10 12 13 9L13 14L16 6Q21 2 30 1L28 10L20 14L27 13L23 19L13 22L20 22Q14 26 8 25L3.8 31Z" fill="currentColor" stroke="none"/></symbol>
+<symbol id="light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+<symbol id="fog" viewBox="0 0 24 24"><path d="M3 8c5-6 10 5 18-1M3 13c5-6 10 5 18-1M3 18c5-6 10 5 18-1"/></symbol>
+<symbol id="lamp" viewBox="0 0 24 24"><path d="M5 6q.4-3 7-3t7 3q.2 4-3 11-4 2-8 0Q5 10 5 6Z M5 6q7 2 14 0M8 16q4-1.6 8 0M12 14q-1-2 .4-3M12 19v2"/></symbol>
+<symbol id="cube" viewBox="0 0 24 24"><path d="M3 6.8 12 2l9 4.8v10.4L12 22l-9-4.8z M3 6.8l9 5 9-5M12 12v10"/></symbol>
+<symbol id="expand" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></symbol>
+<symbol id="fold" viewBox="0 0 24 24"><path d="M9 4v5H4m11-5v5h5m-5 11v-5h5M9 20v-5H4"/></symbol>
+</defs></svg>
+<div id="viewport"></div>
+<div id="hud">
+<nav id="scenes" class="glass tabs" aria-label="场景">
+<button data-scene="2"><svg><use href="#lamp"/></svg>天灯如海</button>
+<button data-scene="1"><svg><use href="#light"/></svg>动态点光</button>
+<button data-scene="0"><svg><use href="#fog"/></svg>体积烟雾</button>
+</nav>
+<div id="meter" class="glass" aria-label="实时性能">
+<span><b id="fps">–</b> FPS</span><em></em><span><b id="ms">–</b> ms / 帧</span>
+<small title="当前播放器的已用堆，含复用的缓存。独立测量见性能对比。">Unity 已用堆 <strong id="heap">–</strong> MiB</small>
+</div>
+<nav id="paths" class="glass tabs" aria-label="渲染方式">
+<button data-path="0"><svg><use href="#cube"/></svg><span id="engine">引擎自带渲染方式</span></button>
+<button data-path="1"><svg class="mark"><use href="#feather"/></svg><span id="labName">羽安 自适应渲染</span></button>
+</nav>
+<div id="options">
+<div id="work" class="glass">
+<div class="slider"><button id="minus" aria-label="降低负载">−</button><input id="load" type="range" min="0" max="9" value="6" step="1" aria-label="负载强度"><button id="plus" aria-label="提高负载">+</button></div>
+<output for="load" id="amount"></output>
+</div>
+<div class="tools glass">
+<button id="fullscreen" title="全屏" aria-label="切换全屏"><svg><use id="iconFull" href="#expand"/></svg></button><em></em>
+<button id="compare">过程对比</button><em></em><button id="benchmark">性能对比</button><em></em><button id="about">说明</button>
+</div>
+</div>
+</div>
+<section id="inspect" aria-label="同帧过程对比" hidden>
+<div id="pictures"></div>
+<div id="divider" role="slider" aria-label="左右画面对比分界" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0"><span></span></div>
+<div id="leftTag" class="tag glass"><strong>引擎自带渲染方式</strong><span id="leftText"></span></div>
+<div id="rightTag" class="tag glass"><strong>羽安 自适应渲染</strong><span id="rightText"></span></div>
+<div id="controls" class="glass">
+<div class="steps">
+<div class="stops"><button data-step="1">几何</button><button data-step="2">分层</button><button data-step="3">着色</button><button data-step="4">合成</button></div>
+<input id="step" type="range" min="1" max="4" value="2" step="1" aria-label="渲染步骤">
+</div>
+<em></em><button id="back">返回实时</button>
+<div id="stepNote" role="status"></div>
+</div>
+</section>
+<div id="loader">
+<div class="wordmark"><svg class="mark"><use href="#feather"/></svg>羽安 自适应渲染</div>
+<progress id="bar" max="1" value=".02"></progress><p id="error" hidden></p>
+</div>
+<section class="glass" id="running" hidden aria-label="性能对比">
+<div><strong id="progressTitle" role="status"></strong><p id="progressDetail"></p><progress id="progress" max="2"></progress></div>
+<button id="cancel">取消</button>
+</section>
+<dialog id="report" aria-labelledby="reportTitle">
+<header><h1 id="reportTitle">性能对比</h1><button id="dismiss">关闭</button></header>
+<p id="workload" class="intro"></p>
+<table id="metrics" aria-label="本机实测">
+<thead><tr><th scope="col">本机实测</th><th id="baseline" scope="col">Unity</th><th scope="col">羽安 自适应渲染</th></tr></thead>
+<tbody></tbody>
+</table>
+<p class="scope" id="method"></p>
+</dialog>
+<dialog id="guide" aria-labelledby="heading">
+<header><h1 id="heading">羽安 自适应渲染</h1><button id="close">关闭</button></header>
+<p class="intro"><strong>我想让实时渲染像画家下笔一样有取舍。车窗的边缘要勾得准，车后的烟雾几笔就能铺开。</strong></p>
+<p class="method">近处的灯笼要看得清纸纹，远处的灯海只要留住疏密、颜色和随风起伏的节奏。</p>
+<table aria-label="本演示的两种渲染方式">
+<thead><tr><th>步骤</th><th scope="col">Unity</th><th scope="col">羽安 自适应渲染</th></tr></thead>
+<tbody>
+<tr><th scope="row">几何</th><td>每盏天灯由 Unity 原生 LODGroup 选级。足够远的灯在最低档用 4 个三角形，逐盏更新位置和旋转。</td><td>同一批远灯也用每盏 4 个三角形。每 64 盏共享一组运动参数，GPU 算出各自的位置和旋转。</td></tr>
+<tr><th scope="row">分层</th><td>先画不透明物体，透明效果也画在同一张画布上。</td><td>车身和建筑留在主画布。路面光照单独采样，烟雾画布只覆盖车尾可能出现烟雾的范围。</td></tr>
+<tr><th scope="row">着色</th><td>每盏点光都使用独立的 Unity 灯光对象，每个烟雾粒子有自己的网格顶点。</td><td>GPU 按编号和时间生成点光位置，用近似衰减计算路面反光。烟雾复用一组网格。</td></tr>
+<tr><th scope="row">合成</th><td>在主画布上完成深度测试和颜色混合，直接输出画面。</td><td>把光照投回路面，或按遮挡关系叠回烟雾。主体边缘依然清晰，细小高光会更柔和。</td></tr>
+</tbody>
+</table>
+<p class="scope">两侧都在 Unity 中运行，远灯共用多角度图像来还原轮廓和明暗。天灯性能对比逐帧核对同一组 120 帧的面数。右上角的已用堆包含当前播放器的缓存，独立测量见「性能对比」。</p>
+</dialog>
+<script src="release.js"></script>
+<script src="app.js"></script>
+</body></html>

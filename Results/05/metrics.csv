@@ -1,0 +1,4 @@
+method,regions,indirect_nrmse_pct,ball_contact_pct,upper_corners_pct,raw_nrmse_pct,ref_noise_pct
+sparse128,128,13.5659,33.1207,17.8315,13.5928,0.8552
+fit128,128,8.2003,27.2497,9.3159,8.2448,0.8552
+neural,0,1.2497,2.7917,1.0208,1.5143,0.8552

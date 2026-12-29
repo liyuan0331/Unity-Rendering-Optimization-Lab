@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>山谷公路 · 羽安 自适应渲染 14.0</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport"></div><div id="canvasArea" aria-label="拖动看向四周，滚轮前进或后退"></div>
+<div id="hud">
+ <div class="top">
+  <nav class="plate" id="views" aria-label="镜头">
+   <button data-view="0">城市</button><button data-view="1">林道</button><button data-view="2">红桥</button><button data-view="3">俯瞰</button>
+  </nav>
+  <div class="plate meter"><div><b id="fps">–</b> FPS <i></i> <b id="ms">–</b> ms</div><small>Unity 已用堆　<span id="heap">–</span> MiB</small></div>
+ </div>
+ <div id="touchPad" hidden><span></span></div>
+ <div class="bottom">
+  <div class="stack">
+   <div class="plate actions"><button id="play" aria-label="播放或暂停">暂停</button><button id="tour">自动巡航</button><button id="inspect">分层</button></div>
+   <div class="plate" id="routes"><button data-path="0">Unity LOD</button><button data-path="1">羽安 分组</button><button data-path="2">羽安 自适应</button></div>
+  </div>
+  <div class="stack right">
+   <div class="plate" id="loads"><span>树木</span><button data-load="0">1 万</button><button data-load="1">5 万</button><button data-load="2">10 万</button><button data-load="3">50 万</button></div>
+   <div class="plate actions"><button id="test">性能对比</button><button id="help">说明</button><button id="full" aria-label="全屏" title="全屏"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button></div>
+  </div>
+ </div>
+ <aside class="plate" id="layers" hidden>
+  <div id="legend"><span>近树</span><span>简模</span><span>远树</span><span>树冠</span></div>
+  <div id="counts"></div>
+  <label id="budgetLabel">细节预算<input id="budget" type="range" min="0" max="100" value="55"><span id="budgetValue">55%</span></label>
+ </aside>
+ <div id="hint">拖动转向　WASD 移动　Q / E 升降　空格暂停　H 隐藏界面</div>
+</div>
+<div id="loader"><div>羽安 自适应渲染　<small>14.0</small></div><h1>山谷公路</h1><progress id="bar" max="1" value=".03"></progress><p id="error"></p></div>
+<dialog id="guide"><header><b>羽安 自适应渲染　14.0</b><button id="close">关闭</button></header>
+<h2>山谷公路</h2>
+<p>画近处的树，要分清树干和枝叶。画远处的山林，要留住起伏的树冠、林间的空隙和高出林梢的树。</p>
+<p>三种方式使用同一片林地、同样的树种和风。地块边长 40 米，城市、桥、车辆和草地始终沿用同一套绘制方式。</p>
+<h3>Unity 原生 LOD</h3><p>每块林地由原生 LODGroup 选择近树、简模或远景图像，使用支持 GPU 实例化的材质。</p>
+<h3>羽安 分组</h3><p>沿用相同的模型和远近阈值。筛选可见地块，把相同模型放在一起提交。</p>
+<h3>羽安 自适应</h3><p>根据画面高度、可见树量和细节预算，调整保留单棵树的距离。远景按 10 米见方的区域合并树冠，按树高和冠宽估算叶色占比，保留每块林地最高的树。近处按需展开树影数据。交界处短暂同时画两档，减轻跳变。林地稀疏时，过渡可能让面数略有增加。</p>
+<h3>漫游</h3><p>拖动转向，滚轮前后移动。WASD 平移，Q 降低，E 升高，Shift 加速。数字 1–4 切换镜头，T 切渲染，F 分层，H 隐藏界面，空格暂停。触屏用左侧摇杆移动，双指缩放调整高度。</p>
+<p>性能对比会依次启动独立播放器，先跑一遍四段路线，再按相同镜头复测。每轮 120 帧，首轮单列。场景三角形按 WebGL 实际提交统计。已用堆取 WebAssembly 每四帧读数的中位数，不含显存和浏览器开销。</p>
+</dialog>
+<dialog id="bench"><header><b>性能对比</b><button id="exitTest">取消</button></header><p id="task"></p><progress id="progress" max="3" value="0"></progress><div id="stats"></div><p id="note"></p></dialog>
+<script src="release.js"></script>
+<script src="app.js"></script>
+</body></html>

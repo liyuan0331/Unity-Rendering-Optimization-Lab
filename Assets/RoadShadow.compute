@@ -1,0 +1,82 @@
+// Dynamic light on the avenue. Car.xy is the middle of the vehicle.
+// Red = fraction of direct light removed, green = contact darkening.
+#pragma kernel Draw
+#pragma kernel Clear
+StructuredBuffer<uint> Mask;
+RWTexture2D<float2> Shadow;
+float4 Area;  // lower-left work pixel and extent
+float4 Street; // width, height, bottom z, metres per texel
+float4 Panel;
+float4 Car;
+float AtlasWidth;
+
+float4 weights(float2 uv)
+{
+    float2 f=frac(uv);
+    return float4((1-f.x)*(1-f.y),f.x*(1-f.y),(1-f.x)*f.y,f.x*f.y);
+}
+float roundBox(float2 q,float2 halfSize,float radius)
+{
+    float2 v=abs(q)-halfSize+radius;
+    return length(max(v,0))+min(0,max(v.x,v.y))-radius;
+}
+float body(float2 p,float2 ray,float h,float2 halfSize,float radius)
+{
+    // One lamp cell projected onto a horizontal section of the body.
+    float2 q=p+ray*h;
+    float blur=.0011+.055*h;
+    return 1-smoothstep(-blur,blur,roundBox(q,halfSize,radius));
+}
+float2 evaluate(float2 pos)
+{
+    float2 local=pos-Car.xy;
+    // Conservative rejection for the full-road control as well.
+    if(abs(local.x)>.205 || abs(local.y)>.125)return 0;
+    float ao=.64*(1-smoothstep(-.012,.011,roundBox(local,float2(.093,.037),.013)));
+    float2 wheel=abs(local)-float2(.064,.039);
+    ao=max(ao,.92*(1-smoothstep(.002,.012,length(wheel*float2(.75,1)))));
+    float2 uv=(pos+1)*35.5;
+    uint stride=(uint)AtlasWidth;
+    uint base=((uint)uv.y*stride+(uint)uv.x)*8;
+    uint4 addr=base+uint4(0,8,stride*8,stride*8+8);
+    float4 coeff=weights(uv);
+    float2 low=(Panel.xy-Panel.zw+1)*8;
+    float2 high=(Panel.xy+Panel.zw+1)*8;
+    int2 first=max(0,(int2)floor(low)),end=min(16,(int2)ceil(high));
+    float total=0,lost=0;
+    [loop] for(int y=first.y;y<end.y;y++)
+    {
+        uint4 row=addr+(y>>1);
+        uint4 bits=uint4(Mask[row.x],Mask[row.y],Mask[row.z],Mask[row.w])>>((y&1)*16);
+        float y0=max(low.y,(float)y),y1=min(high.y,y+1.);
+        [loop] for(int x=first.x;x<end.x;x++)
+        {
+            float x0=max(low.x,(float)x),x1=min(high.x,x+1.);
+            float2 dir=float2(x0+x1,y0+y1)/16-1-pos;
+            float w=dot((float4)((bits>>x)&1u),coeff)*(x1-x0)*(y1-y0);
+            float r=dot(dir,dir)+1.991*1.991;
+            w/=r*r;
+            float2 ray=dir/1.991;
+            float shell=body(local,ray,.041,float2(.102,.043),.011);
+            float cabin=body(local+float2(.011,0),ray,.076,float2(.052,.036),.009);
+            float tires=1-smoothstep(-.0018,.0018,roundBox(abs(local+ray*.017)-float2(.064,.039),float2(.017,.009),.004));
+            total+=w;
+            lost+=w*max(tires,max(shell,cabin));
+        }
+    }
+    return float2(saturate(lost/max(total,1e-8)),ao);
+}
+[numthreads(8,8,1)]
+void Draw(uint3 id:SV_DispatchThreadID)
+{
+    if(any(id.xy>=(uint2)Area.zw))return;
+    uint2 px=(uint2)Area.xy+id.xy;
+    float2 p=float2(-1,Street.z)+(px+.5)*Street.w;
+    Shadow[px]=evaluate(p);
+}
+[numthreads(8,8,1)]
+void Clear(uint3 id:SV_DispatchThreadID)
+{
+    if(any(id.xy>=(uint2)Area.zw))return;
+    Shadow[(uint2)Area.xy+id.xy]=0;
+}

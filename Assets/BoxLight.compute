@@ -1,0 +1,247 @@
+// Cornell box reference. Accumulate direct light and diffuse interreflection
+// separately, in linear radiance, using identical primary rays.
+#pragma kernel Trace
+#pragma kernel Display
+#pragma kernel ReadLayers
+#pragma kernel ReadPlacement
+#pragma kernel PointExamples LIGHTLAB_TEACHER
+#pragma kernel PointRender LIGHTLAB_MODEL
+#pragma kernel RegionCoefficients LIGHTLAB_MODEL LIGHTLAB_COEFFICIENTS
+#pragma kernel RegionRender LIGHTLAB_DECODE
+#pragma kernel LiveEncode LIGHTLAB_MODEL LIGHTLAB_COEFFICIENTS LIVE_ENCODE
+#pragma kernel LiveShade LIGHTLAB_DECODE LIVE_SHADE
+#pragma kernel LiveResolve LIVE_RESOLVE
+#pragma kernel SurfaceExamples SURFACE_TEACHER
+#pragma kernel SurfaceEncode LIGHTLAB_MODEL LIGHTLAB_COEFFICIENTS LIVE_ENCODE FIELD_ENCODE
+#pragma kernel SurfaceShade LIGHTLAB_DECODE LIVE_SHADE FIELD_SHADE
+#pragma kernel SurfaceView LIVE_RESOLVE FIELD_VIEW
+#pragma kernel WalkShade LIGHTLAB_DECODE LIVE_SHADE FIELD_SHADE WALK_SHADE
+#pragma kernel WalkView LIVE_RESOLVE FIELD_VIEW WALK_VIEW
+#pragma kernel WalkExamples LIGHTLAB_TEACHER FIELD_ENCODE WALK_TEACHER
+
+RWTexture2D<float4> Direct, Indirect, Preview;
+uint Width, Height;
+int FirstSample, Batch, Mode;
+float4 Eye, Right, Up, Forward;
+float4 Center[6], HalfSize[6], Reflectance[7]; // five walls, block, sphere
+float4 Sphere, Lamp; // xyz + radius, lamp center xz + half size xz
+float Emission;
+static const float PI = 3.14159265;
+static const float EPS = 0.00005;
+
+float random01(inout uint state)
+{
+    state = state * 747796405u + 2891336453u;
+    uint word = ((state >> ((state >> 28u) + 4u)) ^ state) * 277803737u;
+    return ((word >> 22u) ^ word) * (1.0 / 4294967296.0);
+}
+
+float2 draw2(inout uint state)
+{
+    float x = random01(state);
+    float y = random01(state);
+    return float2(x,y);
+}
+
+// Rays always start outside the solid primitives. The block may rotate about Y.
+float hitBox(float3 origin, float3 direction, int i, out float3 normal)
+{
+    float c = Center[i].w, s = HalfSize[i].w;
+    float2x2 rot = float2x2(c,-s,s,c);
+    float3 o = origin - Center[i].xyz;
+    float3 d = direction;
+    o.xz = mul(rot, o.xz);
+    d.xz = mul(rot, d.xz);
+    float3 h = HalfSize[i].xyz;
+    float3 invD = rcp(d + (abs(d) < 1e-8) * 1e-8);
+    float3 a = (-h-o)*invD, b = (h-o)*invD;
+    float3 nearT = min(a,b), farT = max(a,b);
+    float t = max(nearT.x,max(nearT.y,nearT.z));
+    normal = -sign(d) * step(t,nearT);
+    normal.xz = mul(normal.xz, rot);
+    return (t > 0 && t < min(farT.x,min(farT.y,farT.z))) ? t : 1000;
+}
+
+float hitSphere(float3 origin, float3 direction)
+{
+    float3 o = origin - Sphere.xyz;
+    float b = dot(o,direction);
+    float det = b*b - dot(o,o) + Sphere.w*Sphere.w;
+    float t = -b - sqrt(max(0,det));
+    return (det > 0 && t > 0) ? t : 1000;
+}
+
+float closest(float3 o, float3 d, out int id, out float3 n)
+{
+    float t = hitSphere(o,d);
+    n = (o + t*d - Sphere.xyz) / Sphere.w;
+    id = 6;
+    [unroll] for (int i=0; i<6; i++)
+    {
+        float3 face;
+        float k = hitBox(o,d,i,face);
+        if (k < t) { t = k; n = face; id = i; }
+    }
+    return t;
+}
+
+bool emitter(int id, float3 p)
+{
+    return id == 1 && all(abs(p.xz-Lamp.xy) < Lamp.zw);
+}
+
+// Uniformly sample the ceiling rectangle. Only the two interior solids can
+// obstruct a segment between an interior point and the lamp.
+float directAt(float3 p, float3 n, float2 uv)
+{
+    float2 xz = Lamp.xy + (2*uv-1)*Lamp.zw;
+    float3 delta = float3(xz.x,2,xz.y) - p;
+    float dist = length(delta);
+    float3 l = delta / dist;
+    float weight = saturate(dot(n,l))*saturate(l.y);
+    float3 unused;
+    if (weight == 0 || hitSphere(p,l) < dist || hitBox(p,l,5,unused) < dist)
+        return 0;
+    return Emission * (4*Lamp.z*Lamp.w) * weight / (PI*dist*dist);
+}
+
+float3 bounce(float3 n, float2 u)
+{
+    // Cosine-weighted hemisphere, so BRDF*cos/pdf reduces to reflectance.
+    float3 t = normalize(cross(abs(n.y) < 0.9 ? float3(0,1,0) : float3(1,0,0),n));
+    float a = u.x*2*PI;
+    return n*sqrt(1-u.y) + (t*cos(a) + cross(n,t)*sin(a))*sqrt(u.y);
+}
+
+[numthreads(8,8,1)]
+void Trace(uint3 tid : SV_DispatchThreadID)
+{
+    uint2 pixel = tid.xy;
+    if (pixel.x >= Width || pixel.y >= Height) return;
+    float3 base = 0, extra = 0;
+    [loop] for (int sampleIndex = 0; sampleIndex < Batch; ++sampleIndex)
+    {
+        uint rng = (pixel.x + Width * pixel.y) ^ ((FirstSample + sampleIndex + 1) * 0x9E3779B9u);
+        float2 uv = (2 * (pixel + draw2(rng)) - float2(Width, Height)) / Height;
+        float3 o = Eye.xyz;
+        float3 d = normalize(Forward.xyz + Right.xyz*uv.x + Up.xyz*uv.y);
+        float3 throughput = 1;
+        [loop] for (int depth = 0; depth <= 4; ++depth)
+        {
+            float3 n;
+            int id;
+            float t = closest(o,d,id,n);
+            if (t >= 1000)
+            {
+                if (depth == 0) base += float3(0.006,0.008,0.012);
+                break;
+            }
+            float3 p = o + t*d;
+            if (emitter(id,p))
+            {
+                // Secondary paths already account for this light via directAt.
+                if (depth == 0) base += Emission;
+                break;
+            }
+            o = p + n*EPS;
+            throughput *= Reflectance[id].rgb;
+            float3 radiance = throughput * directAt(o,n,draw2(rng));
+            if (depth == 0) base += radiance;
+            else extra += radiance;
+            d = bounce(n,draw2(rng));
+        }
+    }
+    float4 a = float4(base,Batch), b = float4(extra,Batch);
+    if (FirstSample > 0) { a += Direct[pixel]; b += Indirect[pixel]; }
+    Direct[pixel] = a;
+    Indirect[pixel] = b;
+}
+
+[numthreads(8,8,1)]
+void Display(uint3 tid : SV_DispatchThreadID)
+{
+    uint2 p = tid.xy;
+    if (p.x >= Width || p.y >= Height) return;
+    float4 a = Direct[p];
+    float3 x = a.rgb;
+    if (Mode == 1 || (Mode == 2 && p.x >= Width/2u)) x += Indirect[p].rgb;
+    x /= a.a;
+    // Identical exposure and display transform on both sides.
+    float3 mapped = saturate((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14));
+    Preview[p] = float4(pow(mapped,1.0/2.2),1);
+}
+
+// Experiment 02. Each byte counts subpixels of a visible surface. Exclude
+// the background, the front rim, and the emitter from indirect lighting.
+struct Layers { float3 direct; float3 indirect; uint2 coverage; };
+RWStructuredBuffer<Layers> Captured;
+
+uint2 coverageAt(uint2 pixel)
+{
+    uint2 coverage = 0;
+    [loop] for (uint j=0; j<64; ++j)
+    {
+        float2 offset = (float2(j%8u,j/8u)+0.5)/8;
+        float2 uv = (2 * (pixel + offset) - float2(Width, Height)) / Height;
+        float3 d = normalize(Forward.xyz + Right.xyz*uv.x + Up.xyz*uv.y);
+        int id;
+        float3 n;
+        float t = closest(Eye.xyz,d,id,n);
+        if (t >= 1000 || emitter(id,Eye.xyz+t*d)) continue;
+        if (id < 5 && id != 2 && n.z < -0.99) continue;
+        // The fixed view sees two faces of the block. The sphere is surface 7.
+        if (id == 6) id = 7;
+        else if (id == 5 && n.x < -0.5) id = 6;
+        uint count = 1u << (8 * (id & 3));
+        if (id < 4) coverage.x += count;
+        else coverage.y += count;
+    }
+    return coverage;
+}
+
+[numthreads(8,8,1)]
+void ReadLayers(uint3 tid : SV_DispatchThreadID)
+{
+    uint2 pixel = tid.xy;
+    if (pixel.x >= Width || pixel.y >= Height) return;
+    Layers result;
+    result.direct = Direct[pixel].rgb / Direct[pixel].a;
+    result.indirect = Indirect[pixel].rgb / Indirect[pixel].a;
+    result.coverage = coverageAt(pixel);
+    Captured[pixel.y * Width + pixel.x] = result;
+}
+
+// Experiment 04 runs this kernel before tracing. It only uses the first
+// visible surface and a fixed grid of shadow tests to the rectangular light.
+struct PlacementPixel { float3 position; float3 normal; float direct; uint2 coverage; };
+RWStructuredBuffer<PlacementPixel> Placement;
+
+[numthreads(8,8,1)]
+void ReadPlacement(uint3 tid : SV_DispatchThreadID)
+{
+    uint2 pixel = tid.xy;
+    if (pixel.x >= Width || pixel.y >= Height) return;
+    PlacementPixel result = (PlacementPixel)0;
+    result.coverage = coverageAt(pixel);
+    float2 uv = (2 * (pixel + .5) - float2(Width, Height)) / Height;
+    float3 d = normalize(Forward.xyz + Right.xyz*uv.x + Up.xyz*uv.y);
+    int id;
+    float t = closest(Eye.xyz,d,id,result.normal);
+    if (t < 1000)
+    {
+        result.position = Eye.xyz + t*d;
+        [loop] for (uint j=0; j<16; j++)
+        {
+            float2 uvLight = (float2(j%4u,j/4u)+.5)/4;
+            result.direct += directAt(result.position + result.normal*EPS,result.normal,uvLight)/16;
+        }
+    }
+    Placement[pixel.y*Width+pixel.x] = result;
+}
+
+#include "SurfaceDirect.hlsl"
+#include "WalkLighting.hlsl"
+#include "PointLighting.hlsl"
+#include "RegionLighting.hlsl"
+#include "LiveLighting.hlsl"
+#include "SurfaceLighting.hlsl"

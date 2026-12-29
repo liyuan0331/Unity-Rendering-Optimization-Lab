@@ -1,0 +1,73 @@
+// Store 256 bits per receiver. No lamp positions, colors or shadow
+// intensities are baked into the mask. Only solid, vertical city lots.
+#pragma kernel Trace
+#pragma kernel StreetTrace AVENUE
+#pragma kernel Shade
+#pragma kernel Inspect
+#include "CityFeatures.hlsl"
+#include "CityLots.hlsl"
+
+RWStructuredBuffer<uint> OutputMask;
+StructuredBuffer<uint> Mask;
+RWTexture2D<float> Direct;
+RWTexture2D<float4> ViewMask;
+
+uint address(uint2 pixel)
+{
+    return (pixel.y*(uint)Layout.x+pixel.x)*8;
+}
+void buildBits(uint3 id)
+{
+    uint2 pos=uint2(id.x/8,id.y);
+    float3 p,n;
+    if(!atlasAt(pos,p,n))return;
+    uint word=id.x%8;
+    if(FaceCount==0){OutputMask[address(pos)+word]=0xffffffffu;return;}
+    uint visible=0;
+    [loop] for(uint j=0;j<32;j++)
+    {
+        float2 uv=(float2(j%16,word*2+j/16)+.5)/8-1;
+        float3 v=float3(uv.x,2,uv.y)-p;
+        if(dot(v,n)>0 && !blocked(p+n*.0001,v))visible|=1u<<j;
+    }
+    OutputMask[address(pos)+word]=visible;
+}
+[numthreads(8,8,1)]
+void Trace(uint3 id:SV_DispatchThreadID){buildBits(id);}
+[numthreads(8,8,1)]
+void StreetTrace(uint3 id:SV_DispatchThreadID){buildBits(id);}
+[numthreads(8,8,1)]
+void Shade(uint3 id:SV_DispatchThreadID)
+{
+    uint2 pos=id.xy;
+    float3 p,n;
+    if(!atlasAt(pos,p,n))return;
+    float2 low=(Panel.xy-Panel.zw+1)*8;
+    float2 high=(Panel.xy+Panel.zw+1)*8;
+    int2 first=max(0,(int2)floor(low)),end=min(16,(int2)ceil(high));
+    uint base=address(pos);
+    float sum=0;
+    [loop] for(int y=first.y;y<end.y;y++)
+    {
+        uint bits=Mask[base+(y>>1)]>>((y&1)*16);
+        float y0=max(low.y,(float)y), y1=min(high.y,y+1.);
+        float row=0;
+        [loop] for(int x=first.x;x<end.x;x++)
+        {
+            float x0=max(low.x,(float)x), x1=min(high.x,x+1.);
+            float3 v=float3((x0+x1)/16-1,2,(y0+y1)/16-1)-p;
+            row+=((bits>>x)&1u)*(x1-x0)*flux(v,n);
+        }
+        sum+=row*(y1-y0);
+    }
+    Direct[pos]=Power*sum/(64*3.14159265);
+}
+// The nearest wall sample to the pixel tracked in the 11.1 measurement.
+[numthreads(16,16,1)]
+void Inspect(uint3 id:SV_DispatchThreadID)
+{
+    uint side=(uint)Layout.x/4;
+    uint2 pos=uint2(2*side+21,12);
+    uint bit=(Mask[address(pos)+id.y/2]>>((id.y&1)*16+id.x))&1u;
+    ViewMask[id.xy]=bit?float4(.18,.76,.71,1):float4(.08,.11,.15,1);
+}

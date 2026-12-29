@@ -1,0 +1,6 @@
+method,regions,indirect_nrmse_pct,ball_contact_pct,upper_corners_pct
+geometry128,128,9.0188,31.9963,11.8426
+combined128,128,8.1491,27.7518,9.2286
+adaptive128,128,5.2280,12.9786,5.3890
+fit128,128,11.0688,31.4429,14.8782
+fit512,512,6.0270,18.0816,11.5465

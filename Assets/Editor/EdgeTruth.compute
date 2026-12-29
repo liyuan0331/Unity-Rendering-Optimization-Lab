@@ -1,0 +1,35 @@
+// Batch validation only. A second, 8x wider and taller native raster supplies
+// 64 independent coverage tests and a display-space box average per pixel.
+// This texture is never bound by EdgeStudy in Play mode.
+#pragma kernel Score
+Texture2D<float4> SingleFrame, LargeFrame;
+Texture2D<float> Marks;
+RWStructuredBuffer<uint> Results;
+
+[numthreads(8,8,1)]
+void Score(uint3 thread : SV_DispatchThreadID)
+{
+    uint2 p=thread.xy;
+    uint w,h;
+    SingleFrame.GetDimensions(w,h);
+    if (p.x>=w || p.y>=h) return;
+
+    uint lo=255u,hi=0u;
+    uint3 sum=0;
+    [loop] for (uint j=0;j<64;j++)
+    {
+        uint4 rgba=(uint4)round(255*LargeFrame[p*8+uint2(j%8u,j/8u)]);
+        lo=min(lo,rgba.a);
+        hi=max(hi,rgba.a);
+        sum+=rgba.rgb;
+    }
+    int3 delta=abs((int3)sum-64*(int3)round(255*SingleFrame[p].rgb));
+    uint err=max(delta.x,max(delta.y,delta.z));
+    uint bits=(uint)round(Marks[p]*255);
+    float band=0;
+    [unroll] for (int y=-1;y<=1;y++)
+    [unroll] for (int x=-1;x<=1;x++)
+        band=max(band,Marks[clamp(int2(p)+int2(x,y),0,int2(w,h)-1)]);
+    Results[p.x+w*p.y]=bits | (band>0 ? 256u:0u) | (lo!=hi ? 512u:0u) |
+        (err>=4*64 ? 1024u:0u) | (hi>13 ? 2048u:0u);
+}

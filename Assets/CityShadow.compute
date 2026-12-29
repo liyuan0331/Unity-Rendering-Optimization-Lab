@@ -1,0 +1,19 @@
+#pragma kernel PaintCity
+#include "CityPredict.hlsl"
+RWTexture2D<float2> Lighting;
+[numthreads(8,8,1)]
+void PaintCity(uint3 tid:SV_DispatchThreadID)
+{
+    float3 p,n;
+    if(!atlasAt(tid.xy,p,n)) return;
+    float3 l=float3(Panel.x,2,Panel.y)-p;
+    if(dot(l,n)+dot(abs(n.xz),Panel.zw)<=0)
+    {
+        Lighting[tid.xy]=0;
+        return;
+    }
+    float open;
+    Inputs f=gatherCity(p,n,open);
+    float v=FaceCount>0?predict(f):1;
+    Lighting[tid.xy]=Power*open*float2(v,f.v[0].x);
+}

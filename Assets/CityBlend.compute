@@ -1,0 +1,67 @@
+// The same thread owns a receiver texel in all 16 cache tiles. A fill
+// and its interpolation can therefore run together, without a GPU fence.
+#pragma kernel Update FILL RESOLVE
+#pragma kernel Seed FILL
+#pragma kernel Resolve RESOLVE
+#pragma kernel RawUpdate FILL RESOLVE RAW
+#pragma kernel RawSeed FILL RAW
+#include "CityPredict.hlsl"
+RWTexture2D<float> Cache;
+RWTexture2D<float> Smooth;
+float4 Grid;      // atlas size, lower left integer lamp node
+float4 WeightsX,WeightsY;
+float4 Node;
+
+uint2 cell(int2 coordinate)
+{
+    return (uint2)(coordinate & 3)*(uint2)Grid.xy;
+}
+void blendAt(uint2 pos)
+{
+    #ifdef FILL
+    float3 p,n;
+    float value=0;
+    if(atlasAt(pos,p,n))
+    {
+        float3 l=float3(Panel.x,2,Panel.y)-p;
+        if(dot(l,n)+dot(abs(n.xz),Panel.zw)>0)
+        {
+            float open;
+            Inputs f=gatherCity(p,n,open);
+            #ifdef RAW
+            // 11.2 control. Identical sample locations and spline, no MLP.
+            value=Power*open*f.v[0].x;
+            #else
+            value=Power*open*(FaceCount>0?predict(f):1);
+            #endif
+        }
+    }
+    uint2 target=cell((int2)Node.xy);
+    value=f16tof32(f32tof16(value));
+    Cache[pos+target]=value;
+    #endif
+    #ifdef RESOLVE
+    float sum=0;
+    [unroll] for(int y=0;y<3;y++)
+    [unroll] for(int x=0;x<3;x++)
+    {
+        uint2 offset=cell((int2)Grid.zw+int2(x,y));
+        float a=Cache[pos+offset];
+        #ifdef FILL
+        if(all(offset==target))a=value;
+        #endif
+        sum+=WeightsX[x]*WeightsY[y]*a;
+    }
+    Smooth[pos]=sum;
+    #endif
+}
+[numthreads(8,8,1)]
+void Update(uint3 id:SV_DispatchThreadID){blendAt(id.xy);}
+[numthreads(8,8,1)]
+void Seed(uint3 id:SV_DispatchThreadID){blendAt(id.xy);}
+[numthreads(8,8,1)]
+void Resolve(uint3 id:SV_DispatchThreadID){blendAt(id.xy);}
+[numthreads(8,8,1)]
+void RawUpdate(uint3 id:SV_DispatchThreadID){blendAt(id.xy);}
+[numthreads(8,8,1)]
+void RawSeed(uint3 id:SV_DispatchThreadID){blendAt(id.xy);}
