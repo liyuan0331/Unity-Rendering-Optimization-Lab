@@ -28,7 +28,7 @@ internal sealed class ForestField
         internal int cluster;
         internal float width=>h*(type==0?.23f:type==1?.34f:.16f);
     }
-    sealed class Stand {
+    internal sealed class Stand {
         internal Tree[] trees;
         internal Mesh[] shape=new Mesh[4];
         internal int crowns;

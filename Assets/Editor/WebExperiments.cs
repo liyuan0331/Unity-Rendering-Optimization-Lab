@@ -13,6 +13,7 @@ public static class WebExperiments
     const string Showcase = "Assets/13_Showcase.unity";
     const string Valley140 = "Assets/14_0_Valley.unity";
     const string Valley141 = "Assets/14_1_Valley.unity";
+    const string Ridge143 = "Assets/14_3_Ridge.unity";
 
     [MenuItem("Light Lab/13 - Lanterns, lights and smoke")]
     static void PlayShowcase() => Play(Showcase);
@@ -22,6 +23,9 @@ public static class WebExperiments
 
     [MenuItem("Light Lab/14.1 - Forest valley stress test")]
     static void PlayValley141() => Play(Valley141);
+
+    [MenuItem("Light Lab/14.2 - 14.4 - Ridge visibility")]
+    static void PlayRidge143() => Play(Ridge143);
 
     static bool Ready() =>
         !EditorApplication.isPlayingOrWillChangePlaymode &&
@@ -43,6 +47,9 @@ public static class WebExperiments
     [MenuItem("Light Lab/WebGL/Build 14.1 - Valley")]
     public static void BuildValley141() { if (Ready()) Build(Valley141, "Valley141"); }
 
+    [MenuItem("Light Lab/WebGL/Build 14.2 - 14.4 - Ridge")]
+    public static void BuildRidge143() { if (Ready()) Build(Ridge143, "Ridge143"); }
+
     [MenuItem("Light Lab/WebGL/Build All")]
     public static void BuildAll()
     {
@@ -51,6 +58,7 @@ public static class WebExperiments
         Build(Showcase, "Showcase");
         Build(Valley140, "Valley140");
         Build(Valley141, "Valley141");
+        Build(Ridge143, "Ridge143");
     }
 
     // Batch only. Opening every scene would interrupt an interactive editing session.
@@ -68,7 +76,7 @@ public static class WebExperiments
             {
                 if (!script) throw new BuildFailedException("Missing script in " + path);
                 behaviours++;
-                if (path != Showcase && path != Valley140 && path != Valley141) continue;
+                if (path != Showcase && path != Valley140 && path != Valley141 && path != Ridge143) continue;
                 using (var serialized = new SerializedObject(script))
                 {
                     var field = serialized.GetIterator();
@@ -82,7 +90,7 @@ public static class WebExperiments
                     }
                 }
             }
-            if ((path == Showcase || path == Valley140 || path == Valley141) && behaviours == 0)
+            if ((path == Showcase || path == Valley140 || path == Valley141 || path == Ridge143) && behaviours == 0)
                 throw new BuildFailedException("Missing scene controller in " + path);
             count++;
         }
@@ -97,7 +105,8 @@ public static class WebExperiments
             PlayerSettings.WebGL.decompressionFallback || PlayerSettings.WebGL.dataCaching)
             throw new BuildFailedException("网页需要 Gzip 压缩，请关闭 Decompression Fallback 和 Data Caching。");
 
-        string output = "Builds/" + key;
+        string bundle = key == "Ridge143" ? "Ridge144" : key;
+        string output = "Builds/" + bundle;
         string player = output + "/Player";
         Directory.CreateDirectory(output);
         var report = BuildPipeline.BuildPlayer(new[] { scene }, player, BuildTarget.WebGL, BuildOptions.None);
@@ -105,8 +114,8 @@ public static class WebExperiments
             throw new BuildFailedException(key + " build " + report.summary.result);
         foreach (var name in new[] { "index.html", "style.css", "release.js", "app.js" })
             File.Copy("Web/" + key + "/" + name, player + "/" + name, true);
-        Pack(player, output, key);
-        Debug.Log($"Light Lab built {key} in {report.summary.totalTime} at {output}/index.html");
+        Pack(player, output, bundle);
+        Debug.Log($"Light Lab built {bundle} in {report.summary.totalTime} at {output}/index.html");
     }
 
     [Serializable]

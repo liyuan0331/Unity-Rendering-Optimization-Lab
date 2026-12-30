@@ -35,10 +35,11 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 
 ## 在 Unity 中运行
 
-只想体验时直接打开上面的演示即可。要研究源码或修改实验，用 Unity Hub 添加包含 `Assets`、`Packages`、`ProjectSettings` 的项目根目录。推荐 Unity **2022.3.62f3**，内置渲染管线。等脚本编译完成，从 **Light Lab** 菜单选择实验。下面三个入口会打开对应场景并进入播放模式。停止播放后可切换实验。
+要研究源码或修改实验，用 Unity Hub 添加包含 `Assets`、`Packages`、`ProjectSettings` 的项目根目录。推荐 Unity **2022.3.62f3**，内置渲染管线。等脚本编译完成，从 **Light Lab** 菜单选择实验。下面的入口会打开对应场景并进入播放模式。停止播放后可切换实验。
 
 | 菜单 | 场景 | 适合观察的细节 |
 | --- | --- | --- |
+| 14.2 - 14.4 - Ridge visibility | [14_3_Ridge](Assets/14_3_Ridge.unity) | **1 / 2 / 3 / 4** 切换原始合并、空隙保护、滞回稳定和遮挡保护。**空格**暂停，**R** 回中心。第四档按 **F** 看橙色的天际线与青色的树间遮挡。[天际线实验](Results/14.3/README.md) · [遮挡和闪烁实测](Results/14.4/README.md) |
 | 14.1 - Forest valley stress test | [14_1_Valley](Assets/14_1_Valley.unity) | 从 1 万到 3,200 万棵。观察远景树冠合并、移动时网格的生成与释放 |
 | 14.0 - Forest valley | [14_0_Valley](Assets/14_0_Valley.unity) | [首版山谷](Docs/Valley140.png)，1 万到 50 万棵。比较 Unity LOD、分组和自适应 |
 | 13 - Lanterns, lights and smoke | [13_Showcase](Assets/13_Showcase.unity) | 10,240 盏天灯开场，切换动态点光和车尾烟雾 |
@@ -54,6 +55,7 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 - **天灯**。两边远景都可用每盏 4 个三角形。原生组由每盏灯的 LODGroup 选级。自适应组让 64 盏远灯共享运动参数，在 GPU 上恢复各自的姿态。可用“过程对比”定格画面，观察几何、分层、着色与合成。
 - **动态点光和烟雾**。保留车身与建筑轮廓，分别处理路面光照和局部烟雾。近似衰减、采样频率和烟雾覆盖范围都会影响结果。比较速度时也要检查高光、遮挡和边缘。
 - **山谷**。Unity 组按林地块使用 LODGroup，分组模式批量提交相同网格，自适应模式进一步合并远景树冠。三组共用城市、车辆和草地。切换路径时观察林缘和山脊，也可以用“分层”查看近远景边界。
+- [**14.4 山脊实验**](Results/14.4/README.md) 研究树丛相互遮挡时的单帧闪烁。观察[第 164 帧](Results/14.4/Comparison.png)里突然变矮的绿色树冠。在 3,515 棵树、720p、417 帧的固定横移测试中，沿途保持同一批精细轮廓并混合边缘后，检测到的亮度回跳从 28,906 像素次降至 0。RX 6900 XT 上的相机 GPU 耗时从 0.21 增至 0.27 毫秒。
 
 网页的“性能对比”在独立播放器里采样。比较时使用相同设备、窗口大小、路线和负载。帧率达到屏幕刷新上限时，也要看每帧耗时和可用的 GPU 计时。已用堆指 WebAssembly 堆，显存和浏览器进程内存另计。截图只记录一次运行。编辑器、网页和不同设备的数字不能直接互推。
 
@@ -82,6 +84,7 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 | 13 | `Builds/Showcase/index.html` |
 | 14.0 | `Builds/Valley140/index.html` |
 | 14.1 | `Builds/Valley141/index.html` |
+| 14.2 – 14.4（本地实验） | `Builds/Ridge144/index.html` |
 
 用支持 WebGL 2 和 DecompressionStream 的近期 Chrome 或 Edge 打开生成的单文件网页。每个目录还有包含该网页的 ZIP，以及适合 HTTP 服务的 `Player/` 目录。后者需要服务器为压缩文件提供正确的 Gzip 响应头和 MIME 类型。直接打开 `Web/` 下的模板无法运行 Unity。
 
@@ -91,7 +94,7 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 & $env:UNITY_EDITOR -batchmode -nographics -buildTarget WebGL -projectPath "$PWD" -executeMethod WebExperiments.BuildAll -quit -logFile "$PWD/build.log"
 ```
 
-批处理构建先检查所有场景的脚本及三个网页场景的资源引用。只检查引用可将方法换成 `WebExperiments.Validate`。打包由 Unity 编辑器完成，无需另装 Python。重烘天灯图集会覆盖已有资源，常规构建直接使用随工程提供的图集。
+批处理构建先检查所有场景的脚本及四个网页场景的资源引用。只检查引用可将方法换成 `WebExperiments.Validate`。打包由 Unity 编辑器完成，无需另装 Python。重烘天灯图集会覆盖已有资源，常规构建直接使用随工程提供的图集。
 
 ### 更新 GitHub Pages
 
@@ -114,7 +117,8 @@ Light Lab 是一组 **Unity 与 WebGL 渲染实验**。我们用光照、阴影�
 | [WebExperiments.cs](Assets/Editor/WebExperiments.cs) | 运行菜单、引用检查、构建和离线打包 |
 | [Showcase](Assets/Experiments/Showcase) | `Duel` 调度场景，`LanternField` 绘制天灯，`WebCity` 生成街景 |
 | [Valley140](Assets/Experiments/Valley140) 和 [Valley141](Assets/Experiments/Valley141) | 各自的 `ForestRun` 控制相机和负载，`ForestField` 处理树木，`Scenery` 绘制道路与环境 |
-| [Web](Web) | 与三个场景一一对应的页面、交互和测量脚本 |
+| [Ridge143](Assets/Experiments/Ridge143) | `RidgeVisibility` 选出沿途需要保护的树丛，`Ridge.shader` 处理树冠边缘。[14.4 数据](Results/14.4/Bench.csv) · [逐帧回跳记录](Results/14.4/Flashes.csv) |
+| [Web](Web) | 四个场景的页面、交互和测量脚本 |
 | [研究记录](Research.zh-CN.md) · [Tools](Tools) · [Results](Results) | 01 至 12.6 的实验方法、训练脚本、测量数据及对照图。部分实验依赖计算着色器 |
 
 早期实验包含神经网络光照预测。13 和 14 系列使用几何简化、分组、按需生成和着色器采样，运行这些网页无需训练模型。

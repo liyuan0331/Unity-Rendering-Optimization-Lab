@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Light Lab · Ridge visibility 14.4</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="world" width="1280" height="720" tabindex="-1" aria-label="Ridge"></canvas>
+<header>
+ <div class="brand"><div class="eyebrow"><span data-zh="羽安 自适应渲染">LIGHT LAB</span> &nbsp; / &nbsp; 14.4</div>
+ <h1 data-zh="树与树之间">Between the trees</h1>
+ <div class="detail" id="inventory"></div></div>
+ <section class="glass meter"><strong><span id="fps">–</span> <small>FPS</small></strong><div><span id="frame">–</span> ms &nbsp; GPU <span id="gpu">–</span> ms</div>
+ <div><span data-zh="已用堆">Heap</span> <span id="heap">–</span> MiB</div></section>
+</header>
+<main id="deck" class="glass">
+ <div class="line"><div class="modes" id="modes">
+ <button data-zh="原始合并">Original merge</button><button data-zh="空隙保护">Protect gaps</button><button data-zh="滞回稳定">Hysteresis</button><button data-zh="遮挡保护">Occlusion</button>
+ </div>
+ <div class="tools">
+ <select id="density" aria-label="Forest density"><option data-zh="疏林">Sparse</option><option selected data-zh="中密度">Medium</option><option data-zh="密林">Dense</option></select>
+ <button id="mark" data-zh="标出保护区">Highlight</button>
+ <button id="test" data-zh="对比测试">Benchmark</button>
+ <button id="help" aria-label="Guide" data-zh="说明">Guide</button>
+ <a id="language"></a>
+ </div></div>
+ <div class="line transport"><button id="play"></button><input id="camera" type="range" min="-36" max="36" step=".01" value="0" aria-label="Camera X">
+ <output id="offset">0 m</output><div class="status" id="status"></div></div>
+</main>
+<div id="legend" class="glass" hidden><span id="sky"></span><span id="overlap"></span></div>
+<div id="load" class="glass"><div id="message" data-zh="正在加载山脊">Loading the ridge</div><progress id="bar" max="1"></progress></div>
+<dialog id="guide" class="glass"><h2 data-zh="树梢间的天空">Gaps in the canopy</h2><section id="notes"></section>
+<button data-zh="返回" id="back">Back</button></dialog>
+<dialog id="report" class="glass"><h2 data-zh="同机位对比">Matched camera test</h2><div id="phase" aria-live="polite"></div><progress id="progress" max="1"></progress>
+<div id="results"></div><p id="note"></p><div class="tools"><button id="save" hidden data-zh="保存数据">Save data</button><button id="close" data-zh="取消">Cancel</button></div></dialog>
+<script src="release.js"></script>
+<script src="app.js"></script>
+</body></html>

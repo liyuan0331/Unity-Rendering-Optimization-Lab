@@ -40,6 +40,8 @@ Open [the stress test](https://liyuan0331.github.io/Unity-Rendering-Optimization
 
 The three modes share the road, buildings, cars, grass and camera path. The tree count covers the entire map. The number of visible trees changes with the camera.
 
+The [14.4 ridge study](Results/14.4/README.md) follows up on a one-frame flicker between overlapping trees. Watch the tall green crown in [frame 164](Results/14.4/Comparison.png). Keeping the same patches detailed along the route and blending their edges reduced detected brightness reversals from 28,906 pixel events to zero in a 417-frame, 720p sweep with 3,515 trees. Camera GPU time rose from 0.21 to 0.27 ms on an RX 6900 XT. This local experiment uses a fixed camera path.
+
 ### Ten thousand lanterns with the same triangle count
 
 [![Colorful sky lanterns, with detailed paper surfaces in the foreground](Docs/Showcase.en.webp)](https://liyuan0331.github.io/Unity-Rendering-Optimization-Lab/lanterns/)
@@ -77,6 +79,9 @@ For a fresh comparison, select **Benchmark** and keep the tab in the foreground.
 | 13 - Lanterns, lights and smoke | [13_Showcase.unity](Assets/13_Showcase.unity) |
 | 14.0 - Forest valley | [14_0_Valley.unity](Assets/14_0_Valley.unity) · [First valley preview](Docs/Valley140.en.webp) |
 | 14.1 - Forest valley stress test | [14_1_Valley.unity](Assets/14_1_Valley.unity) |
+| 14.2 - 14.4 - Ridge visibility | [14_3_Ridge.unity](Assets/14_3_Ridge.unity) · [Sky gaps](Results/14.3/README.md) · [Tree overlap and flicker](Results/14.4/README.md) |
+
+In the ridge study, use **1 / 2 / 3 / 4** to compare the original canopy merge, sky gap protection, hysteresis and occlusion protection. Press **Space** to pause, **F** to highlight protected patches and **R** to return to the centre. Mode 4 marks the skyline in amber and extra tree overlaps in turquoise. The local benchmark measures foreground errors and one-frame flashes separately from rendering time.
 
 In the editor, press **T** to change renderers and **↑ / ↓** to adjust the workload. In the showcase, **Space** cycles through the three scenes. In the valley, move with **WASD**, change altitude with **Q / E**, hold the left mouse button to look around and press **F** to inspect detail layers.
 
@@ -91,6 +96,7 @@ Install **WebGL Build Support** for the same Unity version. Select WebGL under *
 | 13 | `Builds/Showcase/index.html` | `lanterns/` |
 | 14.0 | `Builds/Valley140/index.html` | `valley/` |
 | 14.1 | `Builds/Valley141/index.html` | `valley-stress/` |
+| 14.2 – 14.4 | `Builds/Ridge144/index.html` | Local experiment |
 
 The [`gh-pages` branch](https://github.com/liyuan0331/Unity-Rendering-Optimization-Lab/tree/gh-pages) serves the bilingual gallery and three self-contained HTML files. To update a demo, copy the corresponding standalone file into its directory on that branch. Keep the gallery at the branch root. Publishing source changes to `main` does not rebuild the demos.
 
@@ -113,12 +119,15 @@ The original benchmarks predate the unified project. The integrated showcase kee
 | 13 · Lanterns | [Equal-triangle benchmark](Results/13/ParityBench.csv) · [Per-frame counts](Results/13/ParityFaces.csv) · [Image differences](Results/13/ParityQuality.csv) |
 | 14.0 · Valley | [Four workloads](Results/14.0/Bench.csv) · [Frame data](Results/14.0/Frames.csv) |
 | 14.1 · Stress test | [Scaling results](Results/14.1/Bench.csv) · [Frame data](Results/14.1/Frames.csv) |
+| 14.2 – 14.3 · Skyline | [Sky gaps and hysteresis](Results/14.3/README.md) · [Frame data](Results/14.3/Frames.csv) |
+| 14.4 · Ridge visibility | [Benchmark](Results/14.4/Bench.csv) · [Frame data](Results/14.4/Frames.csv) · [Brightness reversals](Results/14.4/Flashes.csv) |
 
 | Source | Where to start |
 | --- | --- |
 | [WebExperiments.cs](Assets/Editor/WebExperiments.cs) | Editor menus, scene checks, WebGL builds and offline packaging |
 | [Showcase](Assets/Experiments/Showcase) | `Duel` controls the scenes, `LanternField` draws lanterns and `WebCity` generates the street |
 | [Valley140](Assets/Experiments/Valley140) and [Valley141](Assets/Experiments/Valley141) | `ForestRun` controls the camera and load, `ForestField` manages trees and `Scenery` draws the shared environment |
+| [Ridge143](Assets/Experiments/Ridge143) | `RidgeVisibility` selects patches along the route. `Ridge.shader` draws overlapping crowns and blends their edges in mode 4. |
 | [Web](Web) | Browser controls, timing and performance comparisons |
 | [Tools](Tools) and [Results](Results) | Training scripts, reference images and measurements from the earlier studies |
 
